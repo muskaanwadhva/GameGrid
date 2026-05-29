@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>GameGrid – Accessible Gaming Marketplace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: { DEFAULT: '#0a0e1a', card: '#111827', elevated: '#1a2235', hover: '#1f2b3f' },
+            accent: { purple: '#7c3aed', cyan: '#06b6d4', green: '#10b981', purpleDark: '#5b21b6', purpleLight: '#a78bfa', cyanDark: '#0891b2', cyanLight: '#67e8f9' },
+            txt: { primary: '#f1f5f9', muted: '#94a3b8', dim: '#64748b' },
+            border: { DEFAULT: 'rgba(124,58,237,0.25)', light: 'rgba(124,58,237,0.15)' }
+          },
+          fontFamily: { syne: ['Syne', 'sans-serif'], inter: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-card: #111827;
+      --bg-elevated: #1a2235;
+      --accent-purple: #7c3aed;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: rgba(124,58,237,0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); overflow-x: hidden; }
+    h1, h2, h3, h4, h5 { font-family: 'Syne', sans-serif; }
+
+    .page-section { display: none; opacity: 0; transform: translateY(16px); transition: opacity 0.4s ease, transform 0.4s ease; }
+    .page-section.active { display: block; opacity: 1; transform: translateY(0); }
+
+    .glass-card { background: rgba(17,24,39,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 1rem; }
+    .glass-card-elevated { background: rgba(26,34,53,0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border-color); border-radius: 1rem; }
+
+    .glow-btn { position: relative; overflow: hidden; transition: all 0.3s ease; }
+    .glow-btn::before { content: ''; position: absolute; inset: -2px; background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); border-radius: inherit; z-index: -1; opacity: 0; transition: opacity 0.3s ease; filter: blur(8px); }
+    .glow-btn:hover::before { opacity: 0.7; }
+    .glow-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,58,237,0.4); }
+    .glow-btn:active { transform: translateY(0); }
+
+    .outline-btn { border: 1.5px solid var(--accent-cyan); color: var(--accent-cyan); transition: all 0.3s ease; }
+    .outline-btn:hover { background: rgba(6,182,212,0.12); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(6,182,212,0.2); }
+    .outline-btn:active { transform: translateY(0); }
+
+    .grid-bg { background-image: linear-gradient(rgba(124,58,237,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,0.06) 1px, transparent 1px); background-size: 40px 40px; }
+
+    .animated-gradient { background: linear-gradient(135deg, #0a0e1a 0%, #1a1040 25%, #0f172a 50%, #0d1a2d 75%, #0a0e1a 100%); background-size: 400% 400%; animation: gradientShift 8s ease infinite; }
+    @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+    .gradient-border { position: relative; }
+    .gradient-border::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan), var(--accent-green)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+    .gradient-border:hover::before { opacity: 1; }
+
+    .category-card { transition: all 0.3s ease; cursor: pointer; }
+    .category-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(124,58,237,0.2); }
+    .category-card.selected { border-color: var(--accent-purple); box-shadow: 0 0 20px rgba(124,58,237,0.35); }
+
+    .product-card { transition: all 0.3s ease; }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(124,58,237,0.15); }
+
+    .pill-chip { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 0.8125rem; border: 1px solid var(--border-color); cursor: pointer; transition: all 0.25s ease; background: var(--bg-elevated); color: var(--text-muted); }
+    .pill-chip:hover { border-color: var(--accent-purple); color: var(--text-primary); }
+    .pill-chip.active { background: var(--accent-purple); color: white; border-color: var(--accent-purple); }
+
+    .stat-number { font-variant-numeric: tabular-nums; }
+
+    .timeline-line { position: relative; }
+    .timeline-line::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, var(--accent-purple), var(--accent-cyan)); }
+    @media (min-width: 768px) { .timeline-line::before { left: 50%; transform: translateX(-50%); } }
+
+    .pricing-card { transition: all 0.3s ease; }
+    .pricing-card:hover { transform: translateY(-6px); box-shadow: 0 16px 48px rgba(124,58,237,0.2); }
+    .pricing-card.featured { border: 2px solid var(--accent-purple); box-shadow: 0 0 30px rgba(124,58,237,0.2); }
+
+    .scroll-reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .scroll-reveal.visible { opacity: 1; transform: translateY(0); }
+
+    .nav-link { position: relative; transition: color 0.3s ease; }
+    .nav-link::after { content: ''; position: absolute; bottom: -4px; left: 0; right: 0; height: 2px; background: var(--accent-purple); transform: scaleX(0); transition: transform 0.3s ease; border-radius: 1px; }
+    .nav-link.active::after { transform: scaleX(1); }
+    .nav-link.active { color: var(--accent-purple); }
+
+    .filter-checkbox:checked + span { color: var(--text-primary); }
+    .filter-checkbox:checked + span::before { background: var(--accent-purple); border-color: var(--accent-purple); }
+
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-purple); outline-offset: 2px; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
+
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .float-anim { animation: float 3s ease-in-out infinite; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in-up { animation: fadeInUp 0.6s ease forwards; }
+
+    .h-timeline { overflow-x: auto; scrollbar-width: thin; }
+    .h-timeline::-webkit-scrollbar { height: 6px; }
+
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body data-id="0" class="min-h-screen grid-bg">
+  <app-icon data-id="1" hidden data-icon="gamepad-2" data-palette="Dark"></app-icon>
+
+  <!-- NAVBAR -->
+  <nav data-id="2" id="navbar-f8k2" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300" style="background:rgba(10,14,26,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(124,58,237,0.15);">
+    <div data-id="3" class="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between h-16">
+      <a data-id="4" href="#" class="flex items-center gap-2 group" id="logo-link-r3q1" aria-label="GameGrid Home">
+        <img data-id="5" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIcAAACECAYAAAC6czikAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAH+SURBVHhe7d2hipRRHIfhM4qgwV0NiruwoGDSMsULsBkVvADvwmo37CXoHSiYrRabSQyiWDQJBoNFk2EOvuyHbWeeJ/7yyxwY+POtxhi/B/zDmXmAv8RBEgdJHCRxkMRBEgdJHCRxkMRBWi35+/zhwf54eutgnjnlbrx+P08bFsXx6OjyeLY+mmdOudWrd/O0wbNCEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBWnTxdu/qxfH45pV53krrvQvj0rmz87yVTrp4WxTHLnlx5/q4f21vnrfSSXF4VkjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIAmDJA6SOEjiIImDJA6SOEjiIDmHnBzfPhzr/fPzvJXuvvk4TxsWxbFLnw598PbTePn1xzzvJM8KSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwk55CT51++j88/f83zVnry4ds8bRDHDvNdWf6bOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEiLziHZTX45SOIgiYMkDpI4SOIgiYMkDpI4SH8A+1Qr9dewl8EAAAAASUVORK5CYII=" alt="GameGrid Logo" style="height:36px;width:auto;object-fit:contain;display:block;">
+      </a>
+      <div data-id="6" class="hidden md:flex items-center gap-6" id="desktop-nav-x9a3">
+        <a data-id="7" href="#home" data-page="home" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary active" aria-label="Home">Home</a>
+        <a data-id="8" href="#marketplace" data-page="marketplace" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary" aria-label="Marketplace">Marketplace</a>
+        <a data-id="9" href="#accessibility" data-page="accessibility" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary" aria-label="Accessibility Hub">Accessibility Hub</a>
+        <a data-id="10" href="#sell" data-page="sell" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary" aria-label="Sell on GameGrid">Sell on GameGrid</a>
+        <a data-id="11" href="#investors" data-page="investors" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary" aria-label="Investors">Investors</a>
+        <a data-id="12" href="#contact" data-page="contact" class="nav-link text-sm font-medium text-txt-muted hover:text-txt-primary" aria-label="Contact">Contact</a>
+      </div>
+      <div data-id="13" class="hidden md:flex items-center gap-3">
+        <div data-id="14" class="relative" id="cart-icon-w2p4">
+          <i data-id="15" data-lucide="shopping-cart" class="w-5 h-5 text-txt-muted cursor-pointer hover:text-txt-primary transition-colors"></i>
+          <span data-id="16" id="cart-badge-k1m3" class="absolute -top-2 -right-2 bg-accent-purple text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-semibold tabular-nums">0</span>
+        </div>
+        <button data-id="17" id="get-started-btn-n4v2" class="glow-btn bg-accent-purple text-white text-sm font-semibold px-5 py-2 rounded-lg" aria-label="Get Started">Get Started</button>
+      </div>
+      <button data-id="18" id="mobile-menu-btn-y7j5" class="md:hidden p-2 text-txt-muted hover:text-txt-primary" aria-label="Open menu">
+        <i data-id="19" data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div data-id="20" id="mobile-menu-z8r4" class="hidden fixed inset-0 z-[60] flex flex-col" style="background:rgba(10,14,26,0.97);backdrop-filter:blur(20px);" aria-label="Mobile navigation menu" role="dialog">
+    <div data-id="21" class="flex items-center justify-between p-4 border-b border-border">
+      <img data-id="22" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIcAAACECAYAAAC6czikAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAH+SURBVHhe7d2hipRRHIfhM4qgwV0NiruwoGDSMsULsBkVvADvwmo37CXoHSiYrRabSQyiWDQJBoNFk2EOvuyHbWeeJ/7yyxwY+POtxhi/B/zDmXmAv8RBEgdJHCRxkMRBEgdJHCRxkMRBWi35+/zhwf54eutgnjnlbrx+P08bFsXx6OjyeLY+mmdOudWrd/O0wbNCEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBWnTxdu/qxfH45pV53krrvQvj0rmz87yVTrp4WxTHLnlx5/q4f21vnrfSSXF4VkjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIAmDJA6SOEjiIImDJA6SOEjiIDmHnBzfPhzr/fPzvJXuvvk4TxsWxbFLnw598PbTePn1xzzvJM8KSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwk55CT51++j88/f83zVnry4ds8bRDHDvNdWf6bOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEiLziHZTX45SOIgiYMkDpI4SOIgiYMkDpI4SH8A+1Qr9dewl8EAAAAASUVORK5CYII=" alt="GameGrid Logo" style="height:36px;width:auto;object-fit:contain;display:block;" />
+      <button data-id="23" id="mobile-menu-close-a3b1" class="p-2 text-txt-muted hover:text-txt-primary" aria-label="Close menu">
+        <i data-id="24" data-lucide="x" class="w-6 h-6"></i>
+      </button>
+    </div>
+    <div data-id="25" class="flex flex-col p-6 gap-4">
+      <a data-id="26" href="#home" data-page="home" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Home</a>
+      <a data-id="27" href="#marketplace" data-page="marketplace" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Marketplace</a>
+      <a data-id="28" href="#accessibility" data-page="accessibility" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Accessibility Hub</a>
+      <a data-id="29" href="#sell" data-page="sell" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Sell on GameGrid</a>
+      <a data-id="30" href="#investors" data-page="investors" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Investors</a>
+      <a data-id="31" href="#contact" data-page="contact" class="mobile-nav-link text-lg font-medium text-txt-muted hover:text-accent-purple py-2">Contact</a>
+      <div data-id="32" class="pt-4 border-t border-border flex items-center gap-3">
+        <div data-id="33" class="relative">
+          <i data-id="34" data-lucide="shopping-cart" class="w-5 h-5 text-txt-muted"></i>
+          <span data-id="35" class="cart-badge-mobile absolute -top-2 -right-2 bg-accent-purple text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-semibold tabular-nums">0</span>
+        </div>
+        <button data-id="36" class="glow-btn bg-accent-purple text-white text-sm font-semibold px-5 py-2 rounded-lg flex-1 mobile-get-started">Get Started</button>
+      </div>
+    </div>
+  </div>
+
+  <main data-id="37" class="pt-16">
+
+    <!-- ===================== PAGE 1: HOME ===================== -->
+    <section data-id="38" id="page-home" class="page-section active" aria-label="Home page">
+
+      <!-- Hero -->
+      <div data-id="39" class="animated-gradient min-h-screen flex items-center relative overflow-hidden">
+        <div data-id="40" class="absolute inset-0 grid-bg opacity-30"></div>
+        <div data-id="41" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-0 relative z-10 w-full">
+          <div data-id="42" class="max-w-3xl mx-auto text-center">
+            <div data-id="43" class="inline-flex items-center gap-2 bg-accent-purple/10 border border-accent-purple/30 rounded-full px-4 py-1.5 mb-6 float-anim">
+              <span data-id="44" class="text-sm">🏆</span>
+              <span data-id="45" class="text-xs font-medium text-accent-purpleLight">Canada's #1 Accessible Gaming Platform</span>
+            </div>
+            <h1 data-id="46" class="font-syne font-extrabold text-4xl md:text-6xl lg:text-7xl leading-tight mb-6 fade-in-up">
+              Play Without <span data-id="47" class="bg-gradient-to-r from-accent-purple via-accent-cyan to-accent-green bg-clip-text text-transparent">Limits.</span>
+            </h1>
+            <p data-id="48" class="text-txt-muted text-base md:text-lg leading-relaxed max-w-2xl mx-auto mb-8 fade-in-up" style="animation-delay:0.15s">
+              GameGrid is the world's first dedicated marketplace for accessible gaming gear, adaptive controllers, and inclusive gaming experiences — built by gamers, for all gamers.
+            </p>
+            <div data-id="49" class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 fade-in-up" style="animation-delay:0.3s">
+              <button data-id="50" id="hero-explore-btn-c4d2" class="glow-btn bg-accent-purple text-white font-semibold px-8 py-3.5 rounded-xl text-base min-h-[44px]" aria-label="Explore the Marketplace">
+                Explore the Marketplace
+              </button>
+              <button data-id="51" id="hero-list-btn-e5f3" class="outline-btn font-semibold px-8 py-3.5 rounded-xl text-base min-h-[44px]" aria-label="List Your Product">
+                List Your Product
+              </button>
+            </div>
+            <div data-id="52" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 max-w-2xl mx-auto fade-in-up" style="animation-delay:0.45s">
+              <div data-id="53" class="text-center">
+                <div data-id="54" class="font-syne font-bold text-2xl md:text-3xl text-txt-primary stat-number" data-target="12000" data-suffix="+">0</div>
+                <div data-id="55" class="text-xs md:text-sm text-txt-muted mt-1">Products Listed</div>
+              </div>
+              <div data-id="56" class="text-center">
+                <div data-id="57" class="font-syne font-bold text-2xl md:text-3xl text-txt-primary stat-number" data-target="85000" data-suffix="+">0</div>
+                <div data-id="58" class="text-xs md:text-sm text-txt-muted mt-1">Gamers Served</div>
+              </div>
+              <div data-id="59" class="text-center">
+                <div data-id="60" class="font-syne font-bold text-2xl md:text-3xl text-txt-primary stat-number" data-target="1200" data-suffix="+">0</div>
+                <div data-id="61" class="text-xs md:text-sm text-txt-muted mt-1">Verified Sellers</div>
+              </div>
+              <div data-id="62" class="text-center">
+                <div data-id="63" class="font-syne font-bold text-2xl md:text-3xl text-accent-cyan stat-number" data-target="47" data-suffix="">0</div>
+                <div data-id="64" class="text-xs md:text-sm text-txt-muted mt-1">Accessibility Categories</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-id="65" class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-bg to-transparent"></div>
+      </div>
+
+      <!-- How It Works -->
+      <div data-id="66" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
+        <div data-id="67" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="68" class="font-syne font-bold text-2xl md:text-4xl mb-3">How It Works</h2>
+          <p data-id="69" class="text-txt-muted max-w-xl mx-auto">Three simple steps to accessible gaming</p>
+        </div>
+        <div data-id="70" class="grid md:grid-cols-3 gap-6 md:gap-8">
+          <div data-id="71" class="glass-card p-6 md:p-8 text-center scroll-reveal gradient-border">
+            <div data-id="72" class="w-14 h-14 rounded-2xl bg-accent-purple/15 flex items-center justify-center mx-auto mb-5">
+              <i data-id="73" data-lucide="search" class="w-7 h-7 text-accent-purple"></i>
+            </div>
+            <h3 data-id="74" class="font-syne font-bold text-lg mb-2">Discover</h3>
+            <p data-id="75" class="text-txt-muted text-sm leading-relaxed">Browse 47 curated accessibility categories. Filter by disability type, platform, price, and more.</p>
+          </div>
+          <div data-id="76" class="glass-card p-6 md:p-8 text-center scroll-reveal gradient-border" style="transition-delay:0.1s">
+            <div data-id="77" class="w-14 h-14 rounded-2xl bg-accent-cyan/15 flex items-center justify-center mx-auto mb-5">
+              <i data-id="78" data-lucide="shield-check" class="w-7 h-7 text-accent-cyan"></i>
+            </div>
+            <h3 data-id="79" class="font-syne font-bold text-lg mb-2">Shop Confidently</h3>
+            <p data-id="80" class="text-txt-muted text-sm leading-relaxed">Every product is vetted and tagged with accessibility metadata so you know exactly what you're getting.</p>
+          </div>
+          <div data-id="81" class="glass-card p-6 md:p-8 text-center scroll-reveal gradient-border" style="transition-delay:0.2s">
+            <div data-id="82" class="w-14 h-14 rounded-2xl bg-accent-green/15 flex items-center justify-center mx-auto mb-5">
+              <i data-id="83" data-lucide="gamepad-2" class="w-7 h-7 text-accent-green"></i>
+            </div>
+            <h3 data-id="84" class="font-syne font-bold text-lg mb-2">Game Without Barriers</h3>
+            <p data-id="85" class="text-txt-muted text-sm leading-relaxed">Adaptive hardware, software mods, and community support — all in one place.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Categories -->
+      <div data-id="86" class="max-w-7xl mx-auto px-4 md:px-6 pb-20 md:pb-28">
+        <div data-id="87" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="88" class="font-syne font-bold text-2xl md:text-4xl mb-3">Featured Categories</h2>
+          <p data-id="89" class="text-txt-muted max-w-xl mx-auto">Explore our curated accessibility categories</p>
+        </div>
+        <div data-id="90" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5" id="categories-grid-h6t9">
+          <div data-id="91" class="category-card glass-card p-5 text-center" data-cat="adaptive-controllers" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="92" class="text-3xl mb-3">🕹️</div>
+            <h4 data-id="93" class="font-syne font-semibold text-sm md:text-base mb-1">Adaptive Controllers</h4>
+            <p data-id="94" class="text-xs text-txt-dim">320+ items</p>
+          </div>
+          <div data-id="95" class="category-card glass-card p-5 text-center" data-cat="vision" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="96" class="text-3xl mb-3">👁️</div>
+            <h4 data-id="97" class="font-syne font-semibold text-sm md:text-base mb-1">Vision Accessibility</h4>
+            <p data-id="98" class="text-xs text-txt-dim">180+ items</p>
+          </div>
+          <div data-id="99" class="category-card glass-card p-5 text-center" data-cat="one-handed" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="100" class="text-3xl mb-3">🖐️</div>
+            <h4 data-id="101" class="font-syne font-semibold text-sm md:text-base mb-1">One-Handed Gaming</h4>
+            <p data-id="102" class="text-xs text-txt-dim">145+ items</p>
+          </div>
+          <div data-id="103" class="category-card glass-card p-5 text-center" data-cat="hearing" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="104" class="text-3xl mb-3">🎧</div>
+            <h4 data-id="105" class="font-syne font-semibold text-sm md:text-base mb-1">Hearing Accessibility</h4>
+            <p data-id="106" class="text-xs text-txt-dim">92+ items</p>
+          </div>
+          <div data-id="107" class="category-card glass-card p-5 text-center" data-cat="cognitive" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="108" class="text-3xl mb-3">🧠</div>
+            <h4 data-id="109" class="font-syne font-semibold text-sm md:text-base mb-1">Cognitive Support</h4>
+            <p data-id="110" class="text-xs text-txt-dim">67+ items</p>
+          </div>
+          <div data-id="111" class="category-card glass-card p-5 text-center" data-cat="communication" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="112" class="text-3xl mb-3">💬</div>
+            <h4 data-id="113" class="font-syne font-semibold text-sm md:text-base mb-1">Communication Aids</h4>
+            <p data-id="114" class="text-xs text-txt-dim">54+ items</p>
+          </div>
+          <div data-id="115" class="category-card glass-card p-5 text-center" data-cat="ergonomic" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="116" class="text-3xl mb-3">🛋️</div>
+            <h4 data-id="117" class="font-syne font-semibold text-sm md:text-base mb-1">Ergonomic Setups</h4>
+            <p data-id="118" class="text-xs text-txt-dim">203+ items</p>
+          </div>
+          <div data-id="119" class="category-card glass-card p-5 text-center" data-cat="mobile" tabindex="0" role="button" aria-pressed="false">
+            <div data-id="120" class="text-3xl mb-3">📱</div>
+            <h4 data-id="121" class="font-syne font-semibold text-sm md:text-base mb-1">Mobile Accessibility</h4>
+            <p data-id="122" class="text-xs text-txt-dim">88+ items</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social Proof -->
+      <div data-id="123" class="bg-bg-card border-y border-border-light py-20 md:py-28">
+        <div data-id="124" class="max-w-4xl mx-auto px-4 md:px-6">
+          <div data-id="125" class="text-center mb-12 scroll-reveal">
+            <h2 data-id="126" class="font-syne font-bold text-2xl md:text-4xl mb-3">What Our Community Says</h2>
+          </div>
+          <div data-id="127" class="relative scroll-reveal" id="testimonial-carousel-p9w1">
+            <div data-id="128" class="glass-card-elevated p-8 md:p-12 text-center min-h-[200px] flex flex-col items-center justify-center">
+              <i data-id="129" data-lucide="quote" class="w-8 h-8 text-accent-purple/40 mb-4"></i>
+              <p data-id="130" id="testimonial-text-q2r5" class="text-base md:text-lg text-txt-primary leading-relaxed max-w-2xl mx-auto mb-6 italic">
+                "GameGrid helped me find a one-handed controller that actually works with my setup. I hadn't been able to game for 3 years before this."
+              </p>
+              <p data-id="131" id="testimonial-author-s3t6" class="text-sm text-accent-cyan font-medium">— Marcus T., Toronto</p>
+            </div>
+            <div data-id="132" class="flex justify-center gap-2 mt-6" id="testimonial-dots-u4v7">
+              <button data-id="133" class="w-3 h-3 rounded-full bg-accent-purple transition-all dot-btn" data-index="0" aria-label="Testimonial 1"></button>
+              <button data-id="134" class="w-3 h-3 rounded-full bg-txt-dim/30 transition-all dot-btn" data-index="1" aria-label="Testimonial 2"></button>
+              <button data-id="135" class="w-3 h-3 rounded-full bg-txt-dim/30 transition-all dot-btn" data-index="2" aria-label="Testimonial 3"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner CTA -->
+      <div data-id="136" class="py-20 md:py-28">
+        <div data-id="137" class="max-w-5xl mx-auto px-4 md:px-6">
+          <div data-id="138" class="rounded-2xl p-8 md:p-12 text-center scroll-reveal" style="background:linear-gradient(135deg, rgba(124,58,237,0.2), rgba(6,182,212,0.15)); border:1px solid rgba(124,58,237,0.3);">
+            <h2 data-id="139" class="font-syne font-bold text-xl md:text-3xl mb-4">Ready to join the most inclusive gaming community in Canada?</h2>
+            <p data-id="140" class="text-txt-muted mb-6 max-w-lg mx-auto">Create your free account and start discovering accessible gaming gear today.</p>
+            <button data-id="141" id="cta-create-account-b1c2" class="glow-btn bg-accent-purple text-white font-semibold px-8 py-3.5 rounded-xl text-base min-h-[44px]" aria-label="Create Free Account">Create Free Account</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 2: MARKETPLACE ===================== -->
+    <section data-id="142" id="page-marketplace" class="page-section" aria-label="Marketplace page">
+      <div data-id="143" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+        <div data-id="144" class="text-center mb-10 scroll-reveal">
+          <h2 data-id="145" class="font-syne font-bold text-2xl md:text-4xl mb-3">Marketplace</h2>
+          <p data-id="146" class="text-txt-muted max-w-xl mx-auto mb-8">Discover adaptive gaming gear built for every ability.</p>
+          <div data-id="147" class="max-w-2xl mx-auto relative">
+            <i data-id="148" data-lucide="search" class="w-5 h-5 text-txt-dim absolute left-4 top-1/2 -translate-y-1/2"></i>
+            <input data-id="149" id="marketplace-search-d3e4" type="text" placeholder="Search products, brands, or accessibility features..." class="w-full bg-bg-elevated border border-border rounded-xl pl-12 pr-4 py-3.5 text-base text-txt-primary placeholder:text-txt-dim focus:border-accent-purple" aria-label="Search marketplace" />
+          </div>
+        </div>
+
+        <div data-id="150" class="flex flex-col md:flex-row gap-6 md:gap-8">
+          <!-- Filters Sidebar -->
+          <div data-id="151" class="md:w-64 flex-shrink-0">
+            <button data-id="152" id="filter-toggle-f5g6" class="md:hidden w-full flex items-center justify-between bg-bg-elevated border border-border rounded-xl px-4 py-3 mb-4" aria-label="Toggle filters">
+              <span data-id="153" class="text-sm font-medium flex items-center gap-2"><i data-id="154" data-lucide="sliders-horizontal" class="w-4 h-4"></i> Filters</span>
+              <i data-id="155" data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div data-id="156" id="filter-sidebar-h7i8" class="hidden md:block space-y-6">
+              <div data-id="157" class="glass-card p-5">
+                <h4 data-id="158" class="font-syne font-semibold text-sm mb-3">Accessibility Type</h4>
+                <div data-id="159" class="space-y-2">
+                  <label data-id="160" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="161" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="type" value="Vision" /> Vision</label>
+                  <label data-id="162" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="163" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="type" value="Motor" /> Motor / Mobility</label>
+                  <label data-id="164" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="165" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="type" value="Cognitive" /> Cognitive</label>
+                  <label data-id="166" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="167" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="type" value="Hearing" /> Hearing</label>
+                  <label data-id="168" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="169" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="type" value="Communication" /> Communication</label>
+                </div>
+              </div>
+              <div data-id="170" class="glass-card p-5">
+                <h4 data-id="171" class="font-syne font-semibold text-sm mb-3">Platform</h4>
+                <div data-id="172" class="space-y-2">
+                  <label data-id="173" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="174" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="PC" /> PC</label>
+                  <label data-id="175" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="176" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="PlayStation" /> PlayStation</label>
+                  <label data-id="177" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="178" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="Xbox" /> Xbox</label>
+                  <label data-id="179" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="180" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="Switch" /> Nintendo Switch</label>
+                  <label data-id="181" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="182" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="Mobile" /> Mobile</label>
+                  <label data-id="183" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="184" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="platform" value="Multi" /> Multi-platform</label>
+                </div>
+              </div>
+              <div data-id="185" class="glass-card p-5">
+                <h4 data-id="186" class="font-syne font-semibold text-sm mb-3">Price Range</h4>
+                <input data-id="187" id="price-range-j9k0" type="range" min="0" max="500" value="500" class="w-full accent-accent-purple" aria-label="Price range" />
+                <div data-id="188" class="flex justify-between text-xs text-txt-dim mt-1"><span data-id="189">$0</span><span data-id="190" id="price-val-l1m2">$500+</span></div>
+              </div>
+              <div data-id="191" class="glass-card p-5">
+                <h4 data-id="192" class="font-syne font-semibold text-sm mb-3">Seller Rating</h4>
+                <div data-id="193" class="space-y-2">
+                  <label data-id="194" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="195" type="radio" name="rating" class="accent-accent-purple w-4 h-4" value="5" /> ★★★★★</label>
+                  <label data-id="196" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="197" type="radio" name="rating" class="accent-accent-purple w-4 h-4" value="4" /> ★★★★+</label>
+                  <label data-id="198" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="199" type="radio" name="rating" class="accent-accent-purple w-4 h-4" value="3" /> ★★★+</label>
+                </div>
+              </div>
+              <div data-id="200" class="glass-card p-5">
+                <h4 data-id="201" class="font-syne font-semibold text-sm mb-3">Availability</h4>
+                <div data-id="202" class="space-y-2">
+                  <label data-id="203" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="204" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="avail" value="instock" /> In Stock</label>
+                  <label data-id="205" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="206" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="avail" value="preorder" /> Pre-Order</label>
+                  <label data-id="207" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="208" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="avail" value="digital" /> Digital Download</label>
+                </div>
+              </div>
+              <div data-id="209" class="glass-card p-5">
+                <h4 data-id="210" class="font-syne font-semibold text-sm mb-3">Ships to</h4>
+                <div data-id="211" class="space-y-2">
+                  <label data-id="212" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="213" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="ship" value="CA" /> Canada</label>
+                  <label data-id="214" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="215" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="ship" value="US" /> USA</label>
+                  <label data-id="216" class="flex items-center gap-2 cursor-pointer text-sm text-txt-muted hover:text-txt-primary"><input data-id="217" type="checkbox" class="filter-cb accent-accent-purple w-4 h-4 rounded" data-filter="ship" value="INT" /> International</label>
+                </div>
+              </div>
+              <button data-id="218" id="clear-filters-n3o4" class="w-full bg-bg-elevated border border-border text-txt-muted text-sm py-2.5 rounded-xl hover:text-txt-primary hover:border-accent-purple transition-all" aria-label="Clear all filters">Clear Filters</button>
+            </div>
+          </div>
+
+          <!-- Product Grid -->
+          <div data-id="219" class="flex-1">
+            <div data-id="220" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="product-grid-p5q6">
+              <!-- Products rendered by JS -->
+            </div>
+            <div data-id="221" class="flex items-center justify-center gap-2 mt-10" id="pagination-r7s8">
+              <button data-id="222" class="px-3 py-2 rounded-lg bg-bg-elevated border border-border text-txt-muted text-sm hover:border-accent-purple transition-colors min-h-[44px]" aria-label="Previous page">Previous</button>
+              <button data-id="223" class="px-3 py-2 rounded-lg bg-accent-purple text-white text-sm font-semibold min-h-[44px]" aria-label="Page 1">1</button>
+              <button data-id="224" class="px-3 py-2 rounded-lg bg-bg-elevated border border-border text-txt-muted text-sm hover:border-accent-purple transition-colors min-h-[44px]" aria-label="Page 2">2</button>
+              <button data-id="225" class="px-3 py-2 rounded-lg bg-bg-elevated border border-border text-txt-muted text-sm hover:border-accent-purple transition-colors min-h-[44px]" aria-label="Page 3">3</button>
+              <span data-id="226" class="text-txt-dim text-sm px-1">...</span>
+              <button data-id="227" class="px-3 py-2 rounded-lg bg-bg-elevated border border-border text-txt-muted text-sm hover:border-accent-purple transition-colors min-h-[44px]" aria-label="Page 47">47</button>
+              <button data-id="228" class="px-3 py-2 rounded-lg bg-bg-elevated border border-border text-txt-muted text-sm hover:border-accent-purple transition-colors min-h-[44px]" aria-label="Next page">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 3: ACCESSIBILITY HUB ===================== -->
+    <section data-id="229" id="page-accessibility" class="page-section" aria-label="Accessibility Hub page">
+      <div data-id="230" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+        <div data-id="231" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="232" class="font-syne font-bold text-2xl md:text-4xl mb-3">Accessibility Hub</h2>
+          <p data-id="233" class="text-txt-muted max-w-2xl mx-auto">GameGrid's comprehensive taxonomy for accessible gaming — because representation starts with the right vocabulary.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div data-id="234" class="flex flex-wrap justify-center gap-2 mb-8 scroll-reveal" id="a11y-tabs-t9u0" role="tablist">
+          <button data-id="235" class="a11y-tab px-5 py-2.5 rounded-xl text-sm font-medium transition-all bg-accent-purple text-white min-h-[44px]" data-tab="vision" role="tab" aria-selected="true" aria-controls="tab-panel-vision">Vision</button>
+          <button data-id="236" class="a11y-tab px-5 py-2.5 rounded-xl text-sm font-medium transition-all bg-bg-elevated text-txt-muted border border-border hover:border-accent-purple min-h-[44px]" data-tab="motor" role="tab" aria-selected="false" aria-controls="tab-panel-motor">Motor & Mobility</button>
+          <button data-id="237" class="a11y-tab px-5 py-2.5 rounded-xl text-sm font-medium transition-all bg-bg-elevated text-txt-muted border border-border hover:border-accent-purple min-h-[44px]" data-tab="cognitive" role="tab" aria-selected="false" aria-controls="tab-panel-cognitive">Cognitive & Neurological</button>
+          <button data-id="238" class="a11y-tab px-5 py-2.5 rounded-xl text-sm font-medium transition-all bg-bg-elevated text-txt-muted border border-border hover:border-accent-purple min-h-[44px]" data-tab="hearing" role="tab" aria-selected="false" aria-controls="tab-panel-hearing">Hearing & Communication</button>
+        </div>
+
+        <!-- Tab Panels -->
+        <div data-id="239" id="a11y-panels-v1w2">
+          <div data-id="240" id="tab-panel-vision" class="a11y-panel" role="tabpanel" aria-labelledby="tab-vision">
+            <div data-id="241" class="flex flex-wrap gap-2 mb-6" id="chips-vision-x3y4">
+              <span data-id="242" class="pill-chip active" data-chip="low-vision">Low Vision / Partial Sight</span>
+              <span data-id="243" class="pill-chip" data-chip="cvd">Colour Vision Deficiency</span>
+              <span data-id="244" class="pill-chip" data-chip="blind">Blind / No Light Perception</span>
+              <span data-id="245" class="pill-chip" data-chip="photosens">Photosensitivity / Photophobia</span>
+              <span data-id="246" class="pill-chip" data-chip="vis-proc">Visual Processing Disorders</span>
+              <span data-id="247" class="pill-chip" data-chip="screen-mag">Screen Magnification</span>
+              <span data-id="248" class="pill-chip" data-chip="high-contrast">High-Contrast Modes</span>
+              <span data-id="249" class="pill-chip" data-chip="audio-desc">Audio Descriptions</span>
+              <span data-id="250" class="pill-chip" data-chip="tactile-fb">Tactile Feedback Tools</span>
+            </div>
+            <div data-id="251" class="glass-card p-6" id="chip-desc-vision-z5a6">
+              <h4 data-id="252" class="font-syne font-semibold text-base mb-2 text-accent-cyan">Low Vision / Partial Sight</h4>
+              <p data-id="253" class="text-txt-muted text-sm leading-relaxed mb-3">Products and tools designed for gamers with reduced visual acuity, including magnification software, large-format displays, and high-contrast gaming modes.</p>
+              <div data-id="254" class="flex items-center justify-between">
+                <span data-id="255" class="text-xs text-txt-dim">68 recommended products</span>
+                <button data-id="256" class="text-sm text-accent-purple hover:text-accent-purpleLight font-medium transition-colors browse-products-link" aria-label="Browse Low Vision products">Browse Products →</button>
+              </div>
+            </div>
+          </div>
+
+          <div data-id="257" id="tab-panel-motor" class="a11y-panel hidden" role="tabpanel" aria-labelledby="tab-motor">
+            <div data-id="258" class="flex flex-wrap gap-2 mb-6" id="chips-motor-b7c8">
+              <span data-id="259" class="pill-chip active" data-chip="upper-limb">Upper Limb Differences</span>
+              <span data-id="260" class="pill-chip" data-chip="fine-motor">Fine Motor Challenges</span>
+              <span data-id="261" class="pill-chip" data-chip="one-hand-m">One-Handed Gaming</span>
+              <span data-id="262" class="pill-chip" data-chip="switch-access">Switch Access / Single-Switch</span>
+              <span data-id="263" class="pill-chip" data-chip="eye-gaze">Eye Gaze Control</span>
+              <span data-id="264" class="pill-chip" data-chip="breath-mouth">Breath / Mouth Control</span>
+              <span data-id="265" class="pill-chip" data-chip="wheelchair">Wheelchair-Accessible Setups</span>
+              <span data-id="266" class="pill-chip" data-chip="fatigue">Fatigue Management</span>
+            </div>
+            <div data-id="267" class="glass-card p-6" id="chip-desc-motor-d9e0">
+              <h4 data-id="268" class="font-syne font-semibold text-base mb-2 text-accent-cyan">Upper Limb Differences</h4>
+              <p data-id="269" class="text-txt-muted text-sm leading-relaxed mb-3">Adaptive controllers and mounting solutions for gamers with amputations, limb differences, or upper-body paralysis. Includes custom button remapping and one-handed controller designs.</p>
+              <div data-id="270" class="flex items-center justify-between">
+                <span data-id="271" class="text-xs text-txt-dim">92 recommended products</span>
+                <button data-id="272" class="text-sm text-accent-purple hover:text-accent-purpleLight font-medium transition-colors browse-products-link" aria-label="Browse Motor products">Browse Products →</button>
+              </div>
+            </div>
+          </div>
+
+          <div data-id="273" id="tab-panel-cognitive" class="a11y-panel hidden" role="tabpanel" aria-labelledby="tab-cognitive">
+            <div data-id="274" class="flex flex-wrap gap-2 mb-6" id="chips-cognitive-f1g2">
+              <span data-id="275" class="pill-chip active" data-chip="adhd">ADHD / Attention Differences</span>
+              <span data-id="276" class="pill-chip" data-chip="autism">Autism Spectrum / Sensory Processing</span>
+              <span data-id="277" class="pill-chip" data-chip="dyslexia">Dyslexia / Reading Differences</span>
+              <span data-id="278" class="pill-chip" data-chip="memory">Memory Support</span>
+              <span data-id="279" class="pill-chip" data-chip="exec-func">Executive Function Aids</span>
+              <span data-id="280" class="pill-chip" data-chip="epilepsy">Epilepsy / Seizure Safety</span>
+              <span data-id="281" class="pill-chip" data-chip="brain-injury">Brain Injury / Acquired Cognitive Impairment</span>
+              <span data-id="282" class="pill-chip" data-chip="learning-dis">Learning Disabilities</span>
+            </div>
+            <div data-id="283" class="glass-card p-6" id="chip-desc-cognitive-h3i4">
+              <h4 data-id="284" class="font-syne font-semibold text-base mb-2 text-accent-cyan">ADHD / Attention Differences</h4>
+              <p data-id="285" class="text-txt-muted text-sm leading-relaxed mb-3">Tools and software that help gamers with ADHD maintain focus during gaming sessions, including distraction blockers, task timers, and simplified UI overlays.</p>
+              <div data-id="286" class="flex items-center justify-between">
+                <span data-id="287" class="text-xs text-txt-dim">34 recommended products</span>
+                <button data-id="288" class="text-sm text-accent-purple hover:text-accent-purpleLight font-medium transition-colors browse-products-link" aria-label="Browse Cognitive products">Browse Products →</button>
+              </div>
+            </div>
+          </div>
+
+          <div data-id="289" id="tab-panel-hearing" class="a11y-panel hidden" role="tabpanel" aria-labelledby="tab-hearing">
+            <div data-id="290" class="flex flex-wrap gap-2 mb-6" id="chips-hearing-j5k6">
+              <span data-id="291" class="pill-chip active" data-chip="deaf-hoh">Deaf / Hard of Hearing</span>
+              <span data-id="292" class="pill-chip" data-chip="aud-proc">Auditory Processing Disorder</span>
+              <span data-id="293" class="pill-chip" data-chip="vis-alerts">Visual Alerts & Subtitles</span>
+              <span data-id="294" class="pill-chip" data-chip="tactile-aud">Tactile Audio (Haptic)</span>
+              <span data-id="295" class="pill-chip" data-chip="aac">AAC Devices</span>
+              <span data-id="296" class="pill-chip" data-chip="vis-game-aud">Visual Game Audio Tools</span>
+            </div>
+            <div data-id="297" class="glass-card p-6" id="chip-desc-hearing-l7m8">
+              <h4 data-id="298" class="font-syne font-semibold text-base mb-2 text-accent-cyan">Deaf / Hard of Hearing</h4>
+              <p data-id="299" class="text-txt-muted text-sm leading-relaxed mb-3">Gaming solutions for deaf and hard of hearing players, including visual sound indicators, haptic feedback controllers, captioned game audio, and vibration-based alert systems.</p>
+              <div data-id="300" class="flex items-center justify-between">
+                <span data-id="301" class="text-xs text-txt-dim">48 recommended products</span>
+                <button data-id="302" class="text-sm text-accent-purple hover:text-accent-purpleLight font-medium transition-colors browse-products-link" aria-label="Browse Hearing products">Browse Products →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accessibility Standards -->
+        <div data-id="303" class="grid md:grid-cols-3 gap-6 mt-16 mb-16">
+          <div data-id="304" class="glass-card p-6 text-center scroll-reveal">
+            <div data-id="305" class="w-12 h-12 rounded-xl bg-accent-green/15 flex items-center justify-center mx-auto mb-4">
+              <i data-id="306" data-lucide="badge-check" class="w-6 h-6 text-accent-green"></i>
+            </div>
+            <h4 data-id="307" class="font-syne font-semibold mb-2">WCAG 2.2 AA Compliant</h4>
+            <p data-id="308" class="text-txt-muted text-sm">All GameGrid seller listings meet web accessibility content guidelines.</p>
+          </div>
+          <div data-id="309" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="310" class="w-12 h-12 rounded-xl bg-accent-purple/15 flex items-center justify-center mx-auto mb-4">
+              <i data-id="311" data-lucide="award" class="w-6 h-6 text-accent-purple"></i>
+            </div>
+            <h4 data-id="312" class="font-syne font-semibold mb-2">IAAP Partnership</h4>
+            <p data-id="313" class="text-txt-muted text-sm">Certified by the International Association of Accessibility Professionals.</p>
+          </div>
+          <div data-id="314" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.2s">
+            <div data-id="315" class="w-12 h-12 rounded-xl bg-accent-cyan/15 flex items-center justify-center mx-auto mb-4">
+              <i data-id="316" data-lucide="users" class="w-6 h-6 text-accent-cyan"></i>
+            </div>
+            <h4 data-id="317" class="font-syne font-semibold mb-2">Community Reviewed</h4>
+            <p data-id="318" class="text-txt-muted text-sm">Every accessibility tag is reviewed by our panel of disabled gamers.</p>
+          </div>
+        </div>
+
+        <!-- Resources -->
+        <div data-id="319" class="text-center mb-8 scroll-reveal">
+          <h3 data-id="320" class="font-syne font-bold text-xl md:text-2xl">Resources</h3>
+        </div>
+        <div data-id="321" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div data-id="322" class="glass-card p-5 text-center cursor-pointer hover:border-accent-purple transition-all scroll-reveal" tabindex="0">
+            <div data-id="323" class="text-2xl mb-2">📖</div>
+            <h4 data-id="324" class="font-syne font-semibold text-sm">Accessibility Glossary</h4>
+          </div>
+          <div data-id="325" class="glass-card p-5 text-center cursor-pointer hover:border-accent-purple transition-all scroll-reveal" tabindex="0" style="transition-delay:0.05s">
+            <div data-id="326" class="text-2xl mb-2">🎮</div>
+            <h4 data-id="327" class="font-syne font-semibold text-sm">Gaming With Disabilities Guide</h4>
+          </div>
+          <div data-id="328" class="glass-card p-5 text-center cursor-pointer hover:border-accent-purple transition-all scroll-reveal" tabindex="0" style="transition-delay:0.1s">
+            <div data-id="329" class="text-2xl mb-2">🛠️</div>
+            <h4 data-id="330" class="font-syne font-semibold text-sm">Adaptive Setup Builder</h4>
+          </div>
+          <div data-id="331" class="glass-card p-5 text-center cursor-pointer hover:border-accent-purple transition-all scroll-reveal" tabindex="0" style="transition-delay:0.15s">
+            <div data-id="332" class="text-2xl mb-2">🤝</div>
+            <h4 data-id="333" class="font-syne font-semibold text-sm">Community Forum</h4>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 4: SELL ON GAMEGRID ===================== -->
+    <section data-id="334" id="page-sell" class="page-section" aria-label="Sell on GameGrid page">
+      <div data-id="335" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+        <div data-id="336" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="337" class="font-syne font-bold text-2xl md:text-4xl mb-3">Sell on GameGrid</h2>
+          <p data-id="338" class="text-txt-muted max-w-2xl mx-auto">Reach the 1 in 4 Canadians living with a disability — the most underserved market in gaming.</p>
+        </div>
+
+        <!-- Value Props -->
+        <div data-id="339" class="grid md:grid-cols-3 gap-6 mb-20">
+          <div data-id="340" class="glass-card p-6 md:p-8 scroll-reveal gradient-border">
+            <div data-id="341" class="w-12 h-12 rounded-xl bg-accent-green/15 flex items-center justify-center mb-4">
+              <i data-id="342" data-lucide="dollar-sign" class="w-6 h-6 text-accent-green"></i>
+            </div>
+            <h3 data-id="343" class="font-syne font-bold text-lg mb-2">Zero Listing Fees</h3>
+            <p data-id="344" class="text-txt-muted text-sm leading-relaxed">List unlimited products for free. We only earn when you do (8% transaction fee).</p>
+          </div>
+          <div data-id="345" class="glass-card p-6 md:p-8 scroll-reveal gradient-border" style="transition-delay:0.1s">
+            <div data-id="346" class="w-12 h-12 rounded-xl bg-accent-purple/15 flex items-center justify-center mb-4">
+              <i data-id="347" data-lucide="target" class="w-6 h-6 text-accent-purple"></i>
+            </div>
+            <h3 data-id="348" class="font-syne font-bold text-lg mb-2">Targeted Audience</h3>
+            <p data-id="349" class="text-txt-muted text-sm leading-relaxed">Our buyers are actively searching for what adaptive tech sellers offer. Higher intent = higher conversion.</p>
+          </div>
+          <div data-id="350" class="glass-card p-6 md:p-8 scroll-reveal gradient-border" style="transition-delay:0.2s">
+            <div data-id="351" class="w-12 h-12 rounded-xl bg-accent-cyan/15 flex items-center justify-center mb-4">
+              <i data-id="352" data-lucide="shield" class="w-6 h-6 text-accent-cyan"></i>
+            </div>
+            <h3 data-id="353" class="font-syne font-bold text-lg mb-2">Seller Protection</h3>
+            <p data-id="354" class="text-txt-muted text-sm leading-relaxed">Verified reviews, dispute resolution, and seller reputation scores to protect your business.</p>
+          </div>
+        </div>
+
+        <!-- Onboarding Steps -->
+        <div data-id="355" class="text-center mb-10 scroll-reveal">
+          <h3 data-id="356" class="font-syne font-bold text-xl md:text-2xl">How to Get Started</h3>
+        </div>
+        <div data-id="357" class="max-w-2xl mx-auto mb-20">
+          <div data-id="358" class="space-y-0">
+            <div data-id="359" class="flex gap-4 scroll-reveal">
+              <div data-id="360" class="flex flex-col items-center">
+                <div data-id="361" class="w-10 h-10 rounded-full bg-accent-purple flex items-center justify-center text-white font-bold text-sm flex-shrink-0">1</div>
+                <div data-id="362" class="w-0.5 flex-1 bg-gradient-to-b from-accent-purple to-accent-cyan mt-2"></div>
+              </div>
+              <div data-id="363" class="pb-8">
+                <h4 data-id="364" class="font-syne font-semibold text-base mb-1">Create Your Seller Account</h4>
+                <p data-id="365" class="text-txt-muted text-sm">Sign up free in 2 minutes. Provide your business info and get verified.</p>
+              </div>
+            </div>
+            <div data-id="366" class="flex gap-4 scroll-reveal" style="transition-delay:0.1s">
+              <div data-id="367" class="flex flex-col items-center">
+                <div data-id="368" class="w-10 h-10 rounded-full bg-accent-purple/80 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">2</div>
+                <div data-id="369" class="w-0.5 flex-1 bg-gradient-to-b from-accent-cyan to-accent-green mt-2"></div>
+              </div>
+              <div data-id="370" class="pb-8">
+                <h4 data-id="371" class="font-syne font-semibold text-base mb-1">Tag Your Products</h4>
+                <p data-id="372" class="text-txt-muted text-sm">Use our Accessibility Taxonomy to accurately tag your products. Our team assists with correct categorization.</p>
+              </div>
+            </div>
+            <div data-id="373" class="flex gap-4 scroll-reveal" style="transition-delay:0.2s">
+              <div data-id="374" class="flex flex-col items-center">
+                <div data-id="375" class="w-10 h-10 rounded-full bg-accent-cyan flex items-center justify-center text-white font-bold text-sm flex-shrink-0">3</div>
+                <div data-id="376" class="w-0.5 flex-1 bg-gradient-to-b from-accent-green to-accent-purple mt-2"></div>
+              </div>
+              <div data-id="377" class="pb-8">
+                <h4 data-id="378" class="font-syne font-semibold text-base mb-1">List & Price</h4>
+                <p data-id="379" class="text-txt-muted text-sm">Upload photos, write descriptions, set pricing and shipping. Our listing wizard makes it simple.</p>
+              </div>
+            </div>
+            <div data-id="380" class="flex gap-4 scroll-reveal" style="transition-delay:0.3s">
+              <div data-id="381" class="flex flex-col items-center">
+                <div data-id="382" class="w-10 h-10 rounded-full bg-accent-cyan/80 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">4</div>
+                <div data-id="383" class="w-0.5 flex-1 bg-gradient-to-b from-accent-purple to-accent-green mt-2"></div>
+              </div>
+              <div data-id="384" class="pb-8">
+                <h4 data-id="385" class="font-syne font-semibold text-base mb-1">Get Discovered</h4>
+                <p data-id="386" class="text-txt-muted text-sm">Appear in accessibility-filtered searches. Buyers find you by their exact needs.</p>
+              </div>
+            </div>
+            <div data-id="387" class="flex gap-4 scroll-reveal" style="transition-delay:0.4s">
+              <div data-id="388" class="flex flex-col items-center">
+                <div data-id="389" class="w-10 h-10 rounded-full bg-accent-green flex items-center justify-center text-white font-bold text-sm flex-shrink-0">5</div>
+              </div>
+              <div data-id="390" class="pb-2">
+                <h4 data-id="391" class="font-syne font-semibold text-base mb-1">Sell & Scale</h4>
+                <p data-id="392" class="text-txt-muted text-sm">Receive orders, ship products, earn reviews. Unlock Verified Seller status for priority placement.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pricing Table -->
+        <div data-id="393" class="text-center mb-10 scroll-reveal">
+          <h3 data-id="394" class="font-syne font-bold text-xl md:text-2xl">Seller Plans</h3>
+        </div>
+        <div data-id="395" class="grid md:grid-cols-3 gap-6 mb-20">
+          <div data-id="396" class="pricing-card glass-card p-6 md:p-8 scroll-reveal">
+            <h4 data-id="397" class="font-syne font-bold text-lg mb-1">Starter</h4>
+            <div data-id="398" class="text-3xl font-syne font-bold mb-1 text-txt-primary">Free</div>
+            <p data-id="399" class="text-xs text-txt-dim mb-6">No monthly fee</p>
+            <ul data-id="400" class="space-y-3 mb-8 text-sm">
+              <li data-id="401" class="flex items-center gap-2 text-txt-muted"><i data-id="402" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Up to 25 listings</li>
+              <li data-id="403" class="flex items-center gap-2 text-txt-muted"><i data-id="404" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> 10% transaction fee</li>
+              <li data-id="405" class="flex items-center gap-2 text-txt-muted"><i data-id="406" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Basic analytics</li>
+              <li data-id="407" class="flex items-center gap-2 text-txt-muted"><i data-id="408" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Email support</li>
+              <li data-id="409" class="flex items-center gap-2 text-txt-muted"><i data-id="410" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Self-serve tagging</li>
+              <li data-id="411" class="flex items-center gap-2 text-txt-dim"><i data-id="412" data-lucide="x" class="w-4 h-4 text-txt-dim flex-shrink-0"></i> No badge</li>
+            </ul>
+            <button data-id="413" class="w-full outline-btn py-3 rounded-xl font-semibold text-sm min-h-[44px]" aria-label="Get started with Starter plan">Get Started</button>
+          </div>
+          <div data-id="414" class="pricing-card glass-card p-6 md:p-8 featured scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="415" class="inline-block bg-accent-purple text-white text-xs font-semibold px-3 py-1 rounded-full mb-3">Most Popular</div>
+            <h4 data-id="416" class="font-syne font-bold text-lg mb-1">Growth</h4>
+            <div data-id="417" class="text-3xl font-syne font-bold mb-1 text-txt-primary tabular-nums">$29<span data-id="418" class="text-base font-normal text-txt-muted">/mo</span></div>
+            <p data-id="419" class="text-xs text-txt-dim mb-6">Best for growing sellers</p>
+            <ul data-id="420" class="space-y-3 mb-8 text-sm">
+              <li data-id="421" class="flex items-center gap-2 text-txt-muted"><i data-id="422" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Unlimited listings</li>
+              <li data-id="423" class="flex items-center gap-2 text-txt-muted"><i data-id="424" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> 8% transaction fee</li>
+              <li data-id="425" class="flex items-center gap-2 text-txt-muted"><i data-id="426" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Advanced analytics</li>
+              <li data-id="427" class="flex items-center gap-2 text-txt-muted"><i data-id="428" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Priority support</li>
+              <li data-id="429" class="flex items-center gap-2 text-txt-muted"><i data-id="430" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Assisted tagging</li>
+              <li data-id="431" class="flex items-center gap-2 text-txt-muted"><i data-id="432" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> ✓ Verified badge</li>
+            </ul>
+            <button data-id="433" class="w-full glow-btn bg-accent-purple text-white py-3 rounded-xl font-semibold text-sm min-h-[44px]" aria-label="Get started with Growth plan">Get Started</button>
+          </div>
+          <div data-id="434" class="pricing-card glass-card p-6 md:p-8 scroll-reveal" style="transition-delay:0.2s">
+            <h4 data-id="435" class="font-syne font-bold text-lg mb-1">Enterprise</h4>
+            <div data-id="436" class="text-3xl font-syne font-bold mb-1 text-txt-primary">Custom</div>
+            <p data-id="437" class="text-xs text-txt-dim mb-6">For large-scale sellers</p>
+            <ul data-id="438" class="space-y-3 mb-8 text-sm">
+              <li data-id="439" class="flex items-center gap-2 text-txt-muted"><i data-id="440" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Unlimited listings</li>
+              <li data-id="441" class="flex items-center gap-2 text-txt-muted"><i data-id="442" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> 5% transaction fee</li>
+              <li data-id="443" class="flex items-center gap-2 text-txt-muted"><i data-id="444" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Full analytics suite</li>
+              <li data-id="445" class="flex items-center gap-2 text-txt-muted"><i data-id="446" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Dedicated manager</li>
+              <li data-id="447" class="flex items-center gap-2 text-txt-muted"><i data-id="448" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> Managed tagging</li>
+              <li data-id="449" class="flex items-center gap-2 text-txt-muted"><i data-id="450" data-lucide="check" class="w-4 h-4 text-accent-green flex-shrink-0"></i> ✓ Premier badge</li>
+            </ul>
+            <button data-id="451" class="w-full outline-btn py-3 rounded-xl font-semibold text-sm min-h-[44px]" aria-label="Contact sales for Enterprise plan">Contact Sales</button>
+          </div>
+        </div>
+
+        <!-- Seller Testimonial -->
+        <div data-id="452" class="glass-card-elevated p-8 md:p-12 text-center mb-16 scroll-reveal">
+          <i data-id="453" data-lucide="quote" class="w-8 h-8 text-accent-purple/40 mx-auto mb-4"></i>
+          <p data-id="454" class="text-base md:text-lg text-txt-primary leading-relaxed max-w-2xl mx-auto mb-4 italic">"We were selling adaptive controllers on general marketplaces and getting lost in the noise. GameGrid's community actually understands what we build. We hit $50K in sales in our first quarter."</p>
+          <p data-id="455" class="text-sm text-accent-cyan font-medium">— Able Tech Co., Calgary</p>
+        </div>
+
+        <!-- CTA -->
+        <div data-id="456" class="rounded-2xl p-8 md:p-12 text-center scroll-reveal" style="background:linear-gradient(135deg, rgba(124,58,237,0.2), rgba(6,182,212,0.15)); border:1px solid rgba(124,58,237,0.3);">
+          <h3 data-id="457" class="font-syne font-bold text-xl md:text-2xl mb-4">Ready to reach gamers who need your product?</h3>
+          <button data-id="458" id="sell-cta-btn-q8r9" class="glow-btn bg-accent-purple text-white font-semibold px-8 py-3.5 rounded-xl text-base min-h-[44px]" aria-label="Start Selling Today">Start Selling Today</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 5: INVESTORS ===================== -->
+    <section data-id="459" id="page-investors" class="page-section" aria-label="Investors page">
+      <div data-id="460" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+        <div data-id="461" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="462" class="font-syne font-bold text-2xl md:text-4xl mb-3">Invest in Accessible Gaming's Future</h2>
+          <p data-id="463" class="text-txt-muted max-w-2xl mx-auto">GameGrid is building the definitive marketplace infrastructure for the $400B+ gaming industry's most overlooked segment.</p>
+        </div>
+
+        <!-- Key Metrics -->
+        <div data-id="464" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16">
+          <div data-id="465" class="glass-card p-6 text-center scroll-reveal">
+            <div data-id="466" class="font-syne font-bold text-2xl md:text-3xl text-accent-purple stat-number" data-target="10.4" data-prefix="$" data-suffix="B" data-decimal="1">$0</div>
+            <p data-id="467" class="text-xs md:text-sm text-txt-muted mt-2">Total Addressable Market</p>
+          </div>
+          <div data-id="468" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="469" class="font-syne font-bold text-2xl md:text-3xl text-accent-cyan stat-number" data-target="26" data-suffix="%">0</div>
+            <p data-id="470" class="text-xs md:text-sm text-txt-muted mt-2">Canadians with a Disability</p>
+          </div>
+          <div data-id="471" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.2s">
+            <div data-id="472" class="font-syne font-bold text-2xl md:text-3xl text-accent-green stat-number" data-target="68" data-suffix="%">0</div>
+            <p data-id="473" class="text-xs md:text-sm text-txt-muted mt-2">Struggle to Find Gear Online</p>
+          </div>
+          <div data-id="474" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.3s">
+            <div data-id="475" class="font-syne font-bold text-2xl md:text-3xl text-txt-primary stat-number" data-target="2.4" data-prefix="$" data-suffix="M" data-decimal="1">$0</div>
+            <p data-id="476" class="text-xs md:text-sm text-txt-muted mt-2">Projected Y2 ARR</p>
+          </div>
+        </div>
+
+        <!-- Problem / Solution -->
+        <div data-id="477" class="grid md:grid-cols-2 gap-6 mb-16">
+          <div data-id="478" class="glass-card p-6 md:p-8 scroll-reveal">
+            <h3 data-id="479" class="font-syne font-bold text-lg mb-4 flex items-center gap-2"><i data-id="480" data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i> The Problem</h3>
+            <ul data-id="481" class="space-y-3 text-sm text-txt-muted">
+              <li data-id="482" class="flex gap-3"><span data-id="483" class="text-red-400 flex-shrink-0 mt-0.5">•</span> The $400B gaming industry largely ignores the 46M+ disabled gamers in North America</li>
+              <li data-id="484" class="flex gap-3"><span data-id="485" class="text-red-400 flex-shrink-0 mt-0.5">•</span> Adaptive gear is scattered across inaccessible, general-purpose marketplaces</li>
+              <li data-id="486" class="flex gap-3"><span data-id="487" class="text-red-400 flex-shrink-0 mt-0.5">•</span> No standardized accessibility taxonomy exists for gaming products</li>
+              <li data-id="488" class="flex gap-3"><span data-id="489" class="text-red-400 flex-shrink-0 mt-0.5">•</span> Sellers of adaptive tech have no dedicated channel or community</li>
+            </ul>
+          </div>
+          <div data-id="490" class="glass-card p-6 md:p-8 scroll-reveal" style="transition-delay:0.1s">
+            <h3 data-id="491" class="font-syne font-bold text-lg mb-4 flex items-center gap-2"><i data-id="492" data-lucide="lightbulb" class="w-5 h-5 text-accent-green"></i> The Solution</h3>
+            <ul data-id="493" class="space-y-3 text-sm text-txt-muted">
+              <li data-id="494" class="flex gap-3"><span data-id="495" class="text-accent-green flex-shrink-0 mt-0.5">•</span> Purpose-built, two-sided marketplace with accessibility-first architecture</li>
+              <li data-id="496" class="flex gap-3"><span data-id="497" class="text-accent-green flex-shrink-0 mt-0.5">•</span> Proprietary 47-category Accessibility Taxonomy licensed to sellers and platforms</li>
+              <li data-id="498" class="flex gap-3"><span data-id="499" class="text-accent-green flex-shrink-0 mt-0.5">•</span> Community verification system ensures accurate product tagging</li>
+              <li data-id="500" class="flex gap-3"><span data-id="501" class="text-accent-green flex-shrink-0 mt-0.5">•</span> First-mover advantage in an entirely uncaptured vertical</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Business Model -->
+        <div data-id="502" class="text-center mb-10 scroll-reveal">
+          <h3 data-id="503" class="font-syne font-bold text-xl md:text-2xl">Business Model</h3>
+        </div>
+        <div data-id="504" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16">
+          <div data-id="505" class="glass-card p-5 text-center scroll-reveal">
+            <div data-id="506" class="w-10 h-10 rounded-xl bg-accent-purple/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="507" data-lucide="tag" class="w-5 h-5 text-accent-purple"></i>
+            </div>
+            <h4 data-id="508" class="font-syne font-semibold text-sm mb-1">Transaction Fees</h4>
+            <p data-id="509" class="text-xs text-txt-muted">8–10% on every sale. Primary revenue stream.</p>
+          </div>
+          <div data-id="510" class="glass-card p-5 text-center scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="511" class="w-10 h-10 rounded-xl bg-accent-cyan/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="512" data-lucide="package" class="w-5 h-5 text-accent-cyan"></i>
+            </div>
+            <h4 data-id="513" class="font-syne font-semibold text-sm mb-1">Seller Subscriptions</h4>
+            <p data-id="514" class="text-xs text-txt-muted">Growth ($29/mo) and Enterprise (custom) plans.</p>
+          </div>
+          <div data-id="515" class="glass-card p-5 text-center scroll-reveal" style="transition-delay:0.2s">
+            <div data-id="516" class="w-10 h-10 rounded-xl bg-accent-green/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="517" data-lucide="key" class="w-5 h-5 text-accent-green"></i>
+            </div>
+            <h4 data-id="518" class="font-syne font-semibold text-sm mb-1">Taxonomy Licensing</h4>
+            <p data-id="519" class="text-xs text-txt-muted">License our taxonomy to studios, publishers, and retailers.</p>
+          </div>
+          <div data-id="520" class="glass-card p-5 text-center scroll-reveal" style="transition-delay:0.3s">
+            <div data-id="521" class="w-10 h-10 rounded-xl bg-accent-purpleLight/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="522" data-lucide="bar-chart-3" class="w-5 h-5 text-accent-purpleLight"></i>
+            </div>
+            <h4 data-id="523" class="font-syne font-semibold text-sm mb-1">Data & Insights</h4>
+            <p data-id="524" class="text-xs text-txt-muted">Anonymized market intelligence reports.</p>
+          </div>
+        </div>
+
+        <!-- Traction Timeline -->
+        <div data-id="525" class="text-center mb-10 scroll-reveal">
+          <h3 data-id="526" class="font-syne font-bold text-xl md:text-2xl">Traction & Milestones</h3>
+        </div>
+        <div data-id="527" class="h-timeline mb-16 scroll-reveal">
+          <div data-id="528" class="flex gap-4 min-w-max pb-4 px-2" id="timeline-track-s1t2">
+            <div data-id="529" class="w-56 flex-shrink-0 glass-card p-5 relative">
+              <div data-id="530" class="absolute -top-3 left-5 bg-accent-purple text-white text-xs font-semibold px-3 py-1 rounded-full">Q1 2025</div>
+              <div data-id="531" class="mt-3"><p data-id="532" class="text-sm text-txt-muted">Platform launch, 500 beta users</p></div>
+            </div>
+            <div data-id="533" class="w-56 flex-shrink-0 glass-card p-5 relative">
+              <div data-id="534" class="absolute -top-3 left-5 bg-accent-purple/80 text-white text-xs font-semibold px-3 py-1 rounded-full">Q2 2025</div>
+              <div data-id="535" class="mt-3"><p data-id="536" class="text-sm text-txt-muted">50 sellers onboarded, $120K GMV</p></div>
+            </div>
+            <div data-id="537" class="w-56 flex-shrink-0 glass-card p-5 relative">
+              <div data-id="538" class="absolute -top-3 left-5 bg-accent-cyan text-white text-xs font-semibold px-3 py-1 rounded-full">Q3 2025</div>
+              <div data-id="539" class="mt-3"><p data-id="540" class="text-sm text-txt-muted">Accessibility Hub launched, IAAP partnership signed</p></div>
+            </div>
+            <div data-id="541" class="w-56 flex-shrink-0 glass-card p-5 relative">
+              <div data-id="542" class="absolute -top-3 left-5 bg-accent-cyan/80 text-white text-xs font-semibold px-3 py-1 rounded-full">Q4 2025</div>
+              <div data-id="543" class="mt-3"><p data-id="544" class="text-sm text-txt-muted">1,200 sellers, $890K GMV</p></div>
+            </div>
+            <div data-id="545" class="w-56 flex-shrink-0 glass-card p-5 relative">
+              <div data-id="546" class="absolute -top-3 left-5 bg-accent-green text-white text-xs font-semibold px-3 py-1 rounded-full">Q1 2026</div>
+              <div data-id="547" class="mt-3"><p data-id="548" class="text-sm text-txt-muted">$2.1M GMV run rate, Series A prep</p></div>
+            </div>
+            <div data-id="549" class="w-56 flex-shrink-0 glass-card p-5 relative border-2 border-accent-purple">
+              <div data-id="550" class="absolute -top-3 left-5 bg-accent-green text-white text-xs font-semibold px-3 py-1 rounded-full">Q2 2026</div>
+              <div data-id="551" class="mt-3"><p data-id="552" class="text-sm text-accent-purple font-semibold">Currently Raising: $3.5M</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Team -->
+        <div data-id="553" class="text-center mb-10 scroll-reveal">
+          <h3 data-id="554" class="font-syne font-bold text-xl md:text-2xl">Leadership Team</h3>
+        </div>
+        <div data-id="555" class="grid md:grid-cols-3 gap-6 mb-16">
+          <div data-id="556" class="glass-card p-6 text-center scroll-reveal">
+            <div data-id="557" class="w-20 h-20 rounded-full bg-gradient-to-br from-accent-purple to-accent-cyan mx-auto mb-4 flex items-center justify-center text-2xl font-syne font-bold text-white">SA</div>
+            <h4 data-id="558" class="font-syne font-bold text-base">Sourav Arora</h4>
+            <p data-id="559" class="text-accent-cyan text-sm mb-2">CEO & Co-Founder</p>
+            <p data-id="560" class="text-txt-muted text-xs leading-relaxed">Ex-Amazon, 12 years in marketplace strategy. MBA, Rotman School of Management.</p>
+          </div>
+          <div data-id="561" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="562" class="w-20 h-20 rounded-full bg-gradient-to-br from-accent-cyan to-accent-green mx-auto mb-4 flex items-center justify-center text-2xl font-syne font-bold text-white">LP</div>
+            <h4 data-id="563" class="font-syne font-bold text-base">Dr. Leena Patel</h4>
+            <p data-id="564" class="text-accent-cyan text-sm mb-2">Chief Accessibility Officer</p>
+            <p data-id="565" class="text-txt-muted text-xs leading-relaxed">PhD in Human-Computer Interaction, IAAP Certified Professional.</p>
+          </div>
+          <div data-id="566" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.2s">
+            <div data-id="567" class="w-20 h-20 rounded-full bg-gradient-to-br from-accent-green to-accent-purple mx-auto mb-4 flex items-center justify-center text-2xl font-syne font-bold text-white">MW</div>
+            <h4 data-id="568" class="font-syne font-bold text-base">Marcus Webb</h4>
+            <p data-id="569" class="text-accent-cyan text-sm mb-2">CTO & Co-Founder</p>
+            <p data-id="570" class="text-txt-muted text-xs leading-relaxed">Ex-Shopify, built marketplace infrastructure at scale.</p>
+          </div>
+        </div>
+
+        <!-- Raise Details -->
+        <div data-id="571" class="max-w-2xl mx-auto scroll-reveal">
+          <div data-id="572" class="glass-card-elevated p-8 md:p-10">
+            <h3 data-id="573" class="font-syne font-bold text-xl mb-6 text-center">Investment Opportunity</h3>
+            <div data-id="574" class="grid grid-cols-2 gap-4 mb-8">
+              <div data-id="575" class="bg-bg/50 rounded-xl p-4">
+                <p data-id="576" class="text-xs text-txt-dim mb-1">Currently Raising</p>
+                <p data-id="577" class="font-syne font-bold text-lg text-accent-purple">Series A — $3.5M CAD</p>
+              </div>
+              <div data-id="578" class="bg-bg/50 rounded-xl p-4">
+                <p data-id="579" class="text-xs text-txt-dim mb-1">Target Close</p>
+                <p data-id="580" class="font-syne font-bold text-lg">Q3 2026</p>
+              </div>
+              <div data-id="581" class="bg-bg/50 rounded-xl p-4">
+                <p data-id="582" class="text-xs text-txt-dim mb-1">Use of Funds</p>
+                <p data-id="583" class="text-sm text-txt-muted">40% Eng · 30% GTM · 20% Ops · 10% Legal</p>
+              </div>
+              <div data-id="584" class="bg-bg/50 rounded-xl p-4">
+                <p data-id="585" class="text-xs text-txt-dim mb-1">Lead Investor</p>
+                <p data-id="586" class="text-sm text-accent-cyan font-medium">Open — seeking lead</p>
+              </div>
+            </div>
+            <form data-id="587" id="invest-form-u3v4" class="space-y-4">
+              <div data-id="588" class="grid grid-cols-2 gap-4">
+                <input data-id="589" type="text" placeholder="Your Name" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-txt-primary placeholder:text-txt-dim w-full" required aria-label="Your name" />
+                <input data-id="590" type="text" placeholder="Company" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-txt-primary placeholder:text-txt-dim w-full" aria-label="Company name" />
+              </div>
+              <input data-id="591" type="email" placeholder="Email Address" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-txt-primary placeholder:text-txt-dim w-full" required aria-label="Email address" />
+              <textarea data-id="592" placeholder="Message (optional)" rows="3" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-txt-primary placeholder:text-txt-dim w-full resize-none" aria-label="Message"></textarea>
+              <button data-id="593" type="submit" class="w-full glow-btn bg-accent-purple text-white font-semibold py-3.5 rounded-xl text-sm min-h-[44px]" aria-label="Request Investment Deck">Request Investment Deck</button>
+              <p data-id="594" class="text-xs text-txt-dim text-center">All inquiries receive a response within 48 hours.</p>
+            </form>
+            <div data-id="595" id="invest-success-w5x6" class="hidden text-center py-6">
+              <div data-id="596" class="w-14 h-14 rounded-full bg-accent-green/15 flex items-center justify-center mx-auto mb-3">
+                <i data-id="597" data-lucide="check-circle-2" class="w-8 h-8 text-accent-green"></i>
+              </div>
+              <p data-id="598" class="font-semibold text-accent-green">Request received!</p>
+              <p data-id="599" class="text-sm text-txt-muted mt-1">We'll send the deck within 48 hours.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 6: CONTACT ===================== -->
+    <section data-id="600" id="page-contact" class="page-section" aria-label="Contact page">
+      <div data-id="601" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+        <div data-id="602" class="text-center mb-12 scroll-reveal">
+          <h2 data-id="603" class="font-syne font-bold text-2xl md:text-4xl mb-3">Get in Touch</h2>
+          <p data-id="604" class="text-txt-muted max-w-xl mx-auto">Whether you're a gamer, seller, investor, or accessibility advocate — we'd love to hear from you.</p>
+        </div>
+
+        <!-- Contact Options -->
+        <div data-id="605" class="grid md:grid-cols-3 gap-4 mb-12">
+          <div data-id="606" class="glass-card p-6 text-center scroll-reveal">
+            <div data-id="607" class="w-12 h-12 rounded-xl bg-accent-purple/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="608" data-lucide="mail" class="w-6 h-6 text-accent-purple"></i>
+            </div>
+            <h4 data-id="609" class="font-syne font-semibold text-sm mb-1">General Inquiries</h4>
+            <p data-id="610" class="text-accent-cyan text-sm">hello@gamegrid.ca</p>
+          </div>
+          <div data-id="611" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="612" class="w-12 h-12 rounded-xl bg-accent-cyan/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="613" data-lucide="handshake" class="w-6 h-6 text-accent-cyan"></i>
+            </div>
+            <h4 data-id="614" class="font-syne font-semibold text-sm mb-1">Seller Support</h4>
+            <p data-id="615" class="text-accent-cyan text-sm">sellers@gamegrid.ca</p>
+          </div>
+          <div data-id="616" class="glass-card p-6 text-center scroll-reveal" style="transition-delay:0.2s">
+            <div data-id="617" class="w-12 h-12 rounded-xl bg-accent-green/15 flex items-center justify-center mx-auto mb-3">
+              <i data-id="618" data-lucide="briefcase" class="w-6 h-6 text-accent-green"></i>
+            </div>
+            <h4 data-id="619" class="font-syne font-semibold text-sm mb-1">Investor Relations</h4>
+            <p data-id="620" class="text-accent-cyan text-sm">invest@gamegrid.ca</p>
+          </div>
+        </div>
+
+        <!-- Contact Form + Info -->
+        <div data-id="621" class="grid md:grid-cols-5 gap-8">
+          <div data-id="622" class="md:col-span-3 scroll-reveal">
+            <div data-id="623" class="glass-card p-6 md:p-8">
+              <h3 data-id="624" class="font-syne font-bold text-lg mb-6">Send us a message</h3>
+              <form data-id="625" id="contact-form-y7z8" class="space-y-4">
+                <div data-id="626" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input data-id="627" type="text" placeholder="Name" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-base text-txt-primary placeholder:text-txt-dim w-full" required aria-label="Your name" />
+                  <input data-id="628" type="email" placeholder="Email" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-base text-txt-primary placeholder:text-txt-dim w-full" required aria-label="Your email" />
+                </div>
+                <select data-id="629" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-base text-txt-muted w-full" required aria-label="Subject">
+                  <option data-id="630" value="">Select a subject</option>
+                  <option data-id="631" value="general">General</option>
+                  <option data-id="632" value="seller">Seller Inquiry</option>
+                  <option data-id="633" value="investment">Investment</option>
+                  <option data-id="634" value="press">Press</option>
+                  <option data-id="635" value="accessibility">Accessibility Feedback</option>
+                  <option data-id="636" value="other">Other</option>
+                </select>
+                <textarea data-id="637" placeholder="Your message" rows="5" class="bg-bg-elevated border border-border rounded-xl px-4 py-3 text-base text-txt-primary placeholder:text-txt-dim w-full resize-none" required aria-label="Your message"></textarea>
+                <label data-id="638" class="flex items-start gap-3 cursor-pointer text-sm text-txt-muted">
+                  <input data-id="639" type="checkbox" class="accent-accent-purple w-4 h-4 mt-0.5 rounded" required />
+                  <span data-id="640">I agree to GameGrid's Privacy Policy</span>
+                </label>
+                <button data-id="641" type="submit" class="w-full glow-btn bg-accent-purple text-white font-semibold py-3.5 rounded-xl text-base min-h-[44px]" aria-label="Send Message">Send Message</button>
+              </form>
+              <div data-id="642" id="contact-success-a1b2" class="hidden text-center py-8">
+                <div data-id="643" class="w-14 h-14 rounded-full bg-accent-green/15 flex items-center justify-center mx-auto mb-3">
+                  <i data-id="644" data-lucide="check-circle-2" class="w-8 h-8 text-accent-green"></i>
+                </div>
+                <p data-id="645" class="font-semibold text-accent-green text-lg">Thanks! We'll be in touch within 48 hours.</p>
+              </div>
+            </div>
+          </div>
+          <div data-id="646" class="md:col-span-2 scroll-reveal" style="transition-delay:0.1s">
+            <div data-id="647" class="glass-card p-6 md:p-8 h-full">
+              <h3 data-id="648" class="font-syne font-bold text-lg mb-6">Contact Info</h3>
+              <div data-id="649" class="space-y-5">
+                <div data-id="650" class="flex items-start gap-3">
+                  <i data-id="651" data-lucide="map-pin" class="w-5 h-5 text-accent-purple flex-shrink-0 mt-0.5"></i>
+                  <div data-id="652">
+                    <p data-id="653" class="text-sm font-medium mb-0.5">Office</p>
+                    <p data-id="654" class="text-sm text-txt-muted">100 City Centre Dr, Mississauga, ON L5B 2C9</p>
+                  </div>
+                </div>
+                <div data-id="655" class="flex items-start gap-3">
+                  <i data-id="656" data-lucide="phone" class="w-5 h-5 text-accent-cyan flex-shrink-0 mt-0.5"></i>
+                  <div data-id="657">
+                    <p data-id="658" class="text-sm font-medium mb-0.5">Phone</p>
+                    <p data-id="659" class="text-sm text-txt-muted">+1 (416) 555-0192</p>
+                  </div>
+                </div>
+                <div data-id="660" class="flex items-start gap-3">
+                  <i data-id="661" data-lucide="clock" class="w-5 h-5 text-accent-green flex-shrink-0 mt-0.5"></i>
+                  <div data-id="662">
+                    <p data-id="663" class="text-sm font-medium mb-0.5">Hours</p>
+                    <p data-id="664" class="text-sm text-txt-muted">Mon–Fri, 9am–6pm EST</p>
+                  </div>
+                </div>
+                <div data-id="665" class="pt-4 border-t border-border">
+                  <p data-id="666" class="text-sm font-medium mb-3">Follow Us</p>
+                  <div data-id="667" class="flex gap-3">
+                    <a data-id="668" href="#" class="w-10 h-10 rounded-xl bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Twitter/X">
+                      <i data-id="669" data-lucide="twitter" class="w-4 h-4 text-txt-muted"></i>
+                    </a>
+                    <a data-id="670" href="#" class="w-10 h-10 rounded-xl bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="LinkedIn">
+                      <i data-id="671" data-lucide="linkedin" class="w-4 h-4 text-txt-muted"></i>
+                    </a>
+                    <a data-id="672" href="#" class="w-10 h-10 rounded-xl bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Instagram">
+                      <i data-id="673" data-lucide="instagram" class="w-4 h-4 text-txt-muted"></i>
+                    </a>
+                    <a data-id="674" href="#" class="w-10 h-10 rounded-xl bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Discord">
+                      <i data-id="675" data-lucide="message-circle" class="w-4 h-4 text-txt-muted"></i>
+                    </a>
+                  </div>
+                </div>
+                <div data-id="676" class="pt-4">
+                  <p data-id="677" class="text-sm text-txt-muted">GameGrid is proudly built in Canada 🍁</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer data-id="678" class="bg-bg-card border-t border-border-light mt-8">
+    <div data-id="679" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-16">
+      <div data-id="680" class="grid grid-cols-2 md:grid-cols-6 gap-8 mb-10">
+        <div data-id="681" class="col-span-2">
+          <div data-id="682" class="flex items-center gap-2 mb-3">
+            <img data-id="683" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIcAAACECAYAAAC6czikAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAH+SURBVHhe7d2hipRRHIfhM4qgwV0NiruwoGDSMsULsBkVvADvwmo37CXoHSiYrRabSQyiWDQJBoNFk2EOvuyHbWeeJ/7yyxwY+POtxhi/B/zDmXmAv8RBEgdJHCRxkMRBEgdJHCRxkMRBWi35+/zhwf54eutgnjnlbrx+P08bFsXx6OjyeLY+mmdOudWrd/O0wbNCEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBWnTxdu/qxfH45pV53krrvQvj0rmz87yVTrp4WxTHLnlx5/q4f21vnrfSSXF4VkjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIAmDJA6SOEjiIImDJA6SOEjiIDmHnBzfPhzr/fPzvJXuvvk4TxsWxbFLnw598PbTePn1xzzvJM8KSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwk55CT51++j88/f83zVnry4ds8bRDHDvNdWf6bOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEiLziHZTX45SOIgiYMkDpI4SOIgiYMkDpI4SH8A+1Qr9dewl8EAAAAASUVORK5CYII=" alt="GameGrid Logo" style="height:40px;width:auto;object-fit:contain;display:block;">
+          </div>
+          <p data-id="684" class="font-syne font-semibold text-sm text-accent-purple mb-2">Play Without Limits.</p>
+          <p data-id="685" class="text-xs text-txt-dim leading-relaxed mb-4 max-w-xs">The world's first dedicated marketplace for accessible gaming gear, adaptive controllers, and inclusive gaming experiences.</p>
+          <div data-id="686" class="flex gap-2">
+            <a data-id="687" href="#" class="w-8 h-8 rounded-lg bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Twitter/X"><i data-id="688" data-lucide="twitter" class="w-3.5 h-3.5 text-txt-dim"></i></a>
+            <a data-id="689" href="#" class="w-8 h-8 rounded-lg bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="LinkedIn"><i data-id="690" data-lucide="linkedin" class="w-3.5 h-3.5 text-txt-dim"></i></a>
+            <a data-id="691" href="#" class="w-8 h-8 rounded-lg bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Instagram"><i data-id="692" data-lucide="instagram" class="w-3.5 h-3.5 text-txt-dim"></i></a>
+            <a data-id="693" href="#" class="w-8 h-8 rounded-lg bg-bg-elevated border border-border flex items-center justify-center hover:border-accent-purple transition-colors" aria-label="Discord"><i data-id="694" data-lucide="message-circle" class="w-3.5 h-3.5 text-txt-dim"></i></a>
+          </div>
+        </div>
+        <div data-id="695">
+          <h5 data-id="696" class="font-syne font-semibold text-sm mb-3">Product</h5>
+          <ul data-id="697" class="space-y-2 text-xs text-txt-dim">
+            <li data-id="698"><a data-id="699" href="#marketplace" class="hover:text-txt-primary transition-colors footer-nav" data-page="marketplace">Marketplace</a></li>
+            <li data-id="700"><a data-id="701" href="#accessibility" class="hover:text-txt-primary transition-colors footer-nav" data-page="accessibility">Accessibility Hub</a></li>
+            <li data-id="702"><a data-id="703" href="#" class="hover:text-txt-primary transition-colors">Mobile App</a></li>
+            <li data-id="704"><a data-id="705" href="#" class="hover:text-txt-primary transition-colors">Gift Cards</a></li>
+          </ul>
+        </div>
+        <div data-id="706">
+          <h5 data-id="707" class="font-syne font-semibold text-sm mb-3">Sellers</h5>
+          <ul data-id="708" class="space-y-2 text-xs text-txt-dim">
+            <li data-id="709"><a data-id="710" href="#sell" class="hover:text-txt-primary transition-colors footer-nav" data-page="sell">Start Selling</a></li>
+            <li data-id="711"><a data-id="712" href="#" class="hover:text-txt-primary transition-colors">Seller Dashboard</a></li>
+            <li data-id="713"><a data-id="714" href="#" class="hover:text-txt-primary transition-colors">Seller Resources</a></li>
+            <li data-id="715"><a data-id="716" href="#sell" class="hover:text-txt-primary transition-colors footer-nav" data-page="sell">Pricing</a></li>
+          </ul>
+        </div>
+        <div data-id="717">
+          <h5 data-id="718" class="font-syne font-semibold text-sm mb-3">Company</h5>
+          <ul data-id="719" class="space-y-2 text-xs text-txt-dim">
+            <li data-id="720"><a data-id="721" href="#" class="hover:text-txt-primary transition-colors">About Us</a></li>
+            <li data-id="722"><a data-id="723" href="#" class="hover:text-txt-primary transition-colors">Blog</a></li>
+            <li data-id="724"><a data-id="725" href="#" class="hover:text-txt-primary transition-colors">Press</a></li>
+            <li data-id="726"><a data-id="727" href="#" class="hover:text-txt-primary transition-colors">Careers</a></li>
+            <li data-id="728"><a data-id="729" href="#accessibility" class="hover:text-txt-primary transition-colors footer-nav" data-page="accessibility">Accessibility Statement</a></li>
+          </ul>
+        </div>
+        <div data-id="730">
+          <h5 data-id="731" class="font-syne font-semibold text-sm mb-3">Support</h5>
+          <ul data-id="732" class="space-y-2 text-xs text-txt-dim">
+            <li data-id="733"><a data-id="734" href="#" class="hover:text-txt-primary transition-colors">Help Centre</a></li>
+            <li data-id="735"><a data-id="736" href="#contact" class="hover:text-txt-primary transition-colors footer-nav" data-page="contact">Contact</a></li>
+            <li data-id="737"><a data-id="738" href="#" class="hover:text-txt-primary transition-colors">Shipping</a></li>
+            <li data-id="739"><a data-id="740" href="#" class="hover:text-txt-primary transition-colors">Returns</a></li>
+          </ul>
+        </div>
+      </div>
+      <div data-id="741" class="border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-txt-dim">
+        <p data-id="742">© 2026 GameGrid Inc. All rights reserved. Made by Copilot</p>
+        <div data-id="743" class="flex gap-4">
+          <a data-id="744" href="#" class="hover:text-txt-primary transition-colors">Privacy Policy</a>
+          <a data-id="745" href="#" class="hover:text-txt-primary transition-colors">Terms of Service</a>
+          <a data-id="746" href="#" class="hover:text-txt-primary transition-colors">Accessibility Statement</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scroll to Top -->
+  <button data-id="747" id="scroll-top-btn-c3d4" class="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-accent-purple text-white flex items-center justify-center shadow-lg z-40 transition-all hover:bg-accent-purpleDark opacity-0 pointer-events-none min-h-[44px] min-w-[44px]" aria-label="Scroll to top">
+    <i data-id="748" data-lucide="arrow-up" class="w-5 h-5"></i>
+  </button>
+
+  <script>
+    // ===== Guard Lucide =====
+    if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+      lucide.createIcons();
+    }
+
+    // ===== PRODUCT DATA =====
+    const products = [
+      { id:1, name:"QuadStick FPS Mouth Controller", type:"Motor", badge:"Motor", badgeColor:"bg-accent-purple", price:"$289", rating:"4.9", seller:"QuadStick", desc:"Mouth-operated gaming controller for full FPS control", gradient:"from-purple-600 to-indigo-700", icon:"🕹️", platform:["PC","PlayStation","Xbox"], avail:"instock" },
+      { id:2, name:"Xbox Adaptive Controller Bundle", type:"Motor", badge:"Motor", badgeColor:"bg-accent-purple", price:"$149", rating:"4.8", seller:"Microsoft", desc:"Microsoft's flagship adaptive controller with accessories", gradient:"from-green-600 to-emerald-700", icon:"🎮", platform:["Xbox","PC"], avail:"instock" },
+      { id:3, name:"HoverCam Magnifier Pro", type:"Vision", badge:"Vision", badgeColor:"bg-accent-cyan", price:"$189", rating:"4.7", seller:"HoverCam", desc:"High-contrast screen magnifier for low-vision gamers", gradient:"from-cyan-600 to-blue-700", icon:"👁️", platform:["PC"], avail:"instock" },
+      { id:4, name:"SubPac S2 Tactile Audio Vest", type:"Hearing", badge:"Hearing", badgeColor:"bg-amber-500", price:"$399", rating:"4.9", seller:"SubPac", desc:"Feel the game through full-body tactile bass feedback", gradient:"from-amber-600 to-orange-700", icon:"🎧", platform:["Multi"], avail:"instock" },
+      { id:5, name:"One-Switch Game Adapter", type:"Motor", badge:"Motor", badgeColor:"bg-accent-purple", price:"$79", rating:"4.6", seller:"EnableTech", desc:"Single-switch scanning interface for any console", gradient:"from-violet-600 to-purple-700", icon:"🔘", platform:["PlayStation","Xbox","Switch"], avail:"instock" },
+      { id:6, name:"Colorblind Overlay Kit", type:"Vision", badge:"Vision", badgeColor:"bg-accent-cyan", price:"$34", rating:"4.5", seller:"ChromaView", desc:"Screen filter overlays for 7 types of colour vision deficiency", gradient:"from-teal-600 to-cyan-700", icon:"🌈", platform:["Multi"], avail:"instock" },
+      { id:7, name:"Tobii Eye Tracker 5", type:"Vision", badge:"Vision/Motor", badgeColor:"bg-accent-cyan", price:"$279", rating:"4.8", seller:"Tobii", desc:"Eye-gaze control for PC games — hands-free gaming", gradient:"from-blue-600 to-indigo-700", icon:"👀", platform:["PC"], avail:"instock" },
+      { id:8, name:"AbleNet BIGmack", type:"Communication", badge:"Communication", badgeColor:"bg-pink-500", price:"$119", rating:"4.4", seller:"AbleNet", desc:"Recorded message device for communication-assisted gaming", gradient:"from-pink-600 to-rose-700", icon:"💬", platform:["Multi"], avail:"instock" },
+      { id:9, name:"ErgoArm Gaming Mount", type:"Motor", badge:"Motor", badgeColor:"bg-accent-purple", price:"$159", rating:"4.7", seller:"ErgoArm", desc:"Articulated arm mount for wheelchair-based gaming", gradient:"from-slate-600 to-gray-700", icon:"🦾", platform:["Multi"], avail:"instock" },
+      { id:10, name:"GameChanger Switch Interface", type:"Motor", badge:"Motor", badgeColor:"bg-accent-purple", price:"$99", rating:"4.6", seller:"GameChanger", desc:"Wireless switch interface for Xbox, PS5, Switch", gradient:"from-emerald-600 to-green-700", icon:"🔌", platform:["Xbox","PlayStation","Switch"], avail:"instock" },
+      { id:11, name:"SpectraView HC Monitor", type:"Vision", badge:"Vision", badgeColor:"bg-accent-cyan", price:"$449", rating:"4.7", seller:"SpectraView", desc:"4K monitor with built-in accessibility display modes", gradient:"from-sky-600 to-blue-700", icon:"🖥️", platform:["PC"], avail:"preorder" },
+      { id:12, name:"Focus Bear Gaming Mode", type:"Cognitive", badge:"Cognitive", badgeColor:"bg-accent-green", price:"$9.99/mo", rating:"4.5", seller:"Focus Bear", desc:"App that reduces distraction during gaming sessions", gradient:"from-lime-600 to-green-700", icon:"🧠", platform:["PC","Mobile"], avail:"digital" }
+    ];
+
+    // ===== CART =====
+    let cart = JSON.parse(localStorage.getItem('gg-cart') || '[]');
+    function addToCart(productId) {
+      const existing = cart.find(i => i.id === productId);
+      if (existing) existing.qty++;
+      else cart.push({ id: productId, qty: 1 });
+      localStorage.setItem('gg-cart', JSON.stringify(cart));
+      updateCartBadge();
+    }
+    function updateCartBadge() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const badge = document.getElementById('cart-badge-k1m3');
+      if (badge) badge.textContent = count;
+      document.querySelectorAll('.cart-badge-mobile').forEach(b => b.textContent = count);
+    }
+    updateCartBadge();
+
+    // ===== RENDER PRODUCTS =====
+    function renderProducts(filtered) {
+      const grid = document.getElementById('product-grid-p5q6');
+      if (!grid) return;
+      grid.innerHTML = filtered.map(p => `
+        <div class="product-card glass-card overflow-hidden" data-type="${p.type}" data-platform="${p.platform.join(',')}" data-avail="${p.avail}" data-id="${p.id}">
+          <div class="aspect-[4/3] bg-gradient-to-br ${p.gradient} flex items-center justify-center text-5xl relative">
+            ${p.icon}
+            <span class="absolute top-3 left-3 ${p.badgeColor} text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">${p.badge}</span>
+          </div>
+          <div class="p-4">
+            <h4 class="font-syne font-semibold text-sm mb-1 line-clamp-1">${p.name}</h4>
+            <p class="text-xs text-txt-dim mb-2 line-clamp-1">${p.desc}</p>
+            <div class="flex items-center justify-between text-xs text-txt-muted mb-3">
+              <span>${p.seller} · ★ ${p.rating}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-syne font-bold text-base tabular-nums">${p.price}</span>
+              <div class="flex items-center gap-2">
+                <button class="wishlist-btn p-1.5 rounded-lg hover:bg-bg-elevated transition-colors" data-id="${p.id}" aria-label="Add to wishlist">
+                  <i data-lucide="heart" class="w-4 h-4 text-txt-dim"></i>
+                </button>
+                <button class="add-to-cart-btn glow-btn bg-accent-purple text-white text-xs font-semibold px-3 py-2 rounded-lg min-h-[36px]" data-id="${p.id}" aria-label="Add ${p.name} to cart">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+        lucide.createIcons();
+      }
+
+      grid.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = parseInt(this.dataset.id);
+          addToCart(id);
+          this.textContent = 'Added ✓';
+          this.classList.remove('bg-accent-purple');
+          this.classList.add('bg-accent-green');
+          setTimeout(() => {
+            this.textContent = 'Add to Cart';
+            this.classList.remove('bg-accent-green');
+            this.classList.add('bg-accent-purple');
+          }, 1500);
+        });
+      });
+
+      grid.querySelectorAll('.wishlist-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const icon = this.querySelector('i');
+          if (icon) {
+            this.classList.toggle('text-red-400');
+            icon.classList.toggle('text-txt-dim');
+            icon.classList.toggle('text-red-400');
+          }
+        });
+      });
+    }
+    renderProducts(products);
+
+    // ===== MARKETPLACE FILTERS =====
+    function applyFilters() {
+      const typeChecked = Array.from(document.querySelectorAll('.filter-cb[data-filter="type"]:checked')).map(c => c.value);
+      const platformChecked = Array.from(document.querySelectorAll('.filter-cb[data-filter="platform"]:checked')).map(c => c.value);
+      const maxPrice = parseInt(document.getElementById('price-range-j9k0')?.value || 500);
+      const searchVal = (document.getElementById('marketplace-search-d3e4')?.value || '').toLowerCase();
+
+      let filtered = products.filter(p => {
+        if (typeChecked.length && !typeChecked.includes(p.type)) return false;
+        if (platformChecked.length && !p.platform.some(pl => platformChecked.includes(pl))) return false;
+        if (searchVal && !p.name.toLowerCase().includes(searchVal) && !p.desc.toLowerCase().includes(searchVal) && !p.type.toLowerCase().includes(searchVal)) return false;
+        return true;
+      });
+      renderProducts(filtered);
+    }
+
+    document.querySelectorAll('.filter-cb').forEach(cb => {
+      cb.addEventListener('change', applyFilters);
+    });
+
+    const priceRange = document.getElementById('price-range-j9k0');
+    if (priceRange) {
+      priceRange.addEventListener('input', function() {
+        const v = this.value;
+        const label = document.getElementById('price-val-l1m2');
+        if (label) label.textContent = v >= 500 ? '$500+' : '$' + v;
+        applyFilters();
+      });
+    }
+
+    const searchInput = document.getElementById('marketplace-search-d3e4');
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilters);
+    }
+
+    const clearBtn = document.getElementById('clear-filters-n3o4');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-cb').forEach(cb => cb.checked = false);
+        document.querySelectorAll('input[name="rating"]').forEach(r => r.checked = false);
+        if (priceRange) priceRange.value = 500;
+        const label = document.getElementById('price-val-l1m2');
+        if (label) label.textContent = '$500+';
+        if (searchInput) searchInput.value = '';
+        renderProducts(products);
+      });
+    }
+
+    const filterToggle = document.getElementById('filter-toggle-f5g6');
+    const filterSidebar = document.getElementById('filter-sidebar-h7i8');
+    if (filterToggle && filterSidebar) {
+      filterToggle.addEventListener('click', function() {
+        filterSidebar.classList.toggle('hidden');
+      });
+    }
+
+    // ===== PAGE NAVIGATION =====
+    function navigateTo(page) {
+      document.querySelectorAll('.page-section').forEach(s => {
+        s.classList.remove('active');
+        s.style.display = 'none';
+      });
+      const target = document.getElementById('page-' + page);
+      if (target) {
+        target.style.display = 'block';
+        requestAnimationFrame(() => {
+          target.classList.add('active');
+        });
+      }
+      document.querySelectorAll('.nav-link').forEach(l => {
+        l.classList.remove('active');
+        if (l.dataset.page === page) l.classList.add('active');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const mobileMenu = document.getElementById('mobile-menu-z8r4');
+      if (mobileMenu) mobileMenu.classList.add('hidden');
+
+      initScrollReveal();
+      initStatCountUp();
+    }
+
+    document.querySelectorAll('[data-page]').forEach(link => {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        navigateTo(this.dataset.page);
+      });
+    });
+
+    document.querySelectorAll('.footer-nav').forEach(link => {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        navigateTo(this.dataset.page);
+      });
+    });
+
+    const logoLink = document.getElementById('logo-link-r3q1');
+    if (logoLink) logoLink.addEventListener('click', function(e) { e.preventDefault(); navigateTo('home'); });
+
+    // Hero CTAs
+    const heroExplore = document.getElementById('hero-explore-btn-c4d2');
+    if (heroExplore) heroExplore.addEventListener('click', () => navigateTo('marketplace'));
+
+    const heroList = document.getElementById('hero-list-btn-e5f3');
+    if (heroList) heroList.addEventListener('click', () => navigateTo('sell'));
+
+    const getStartedBtn = document.getElementById('get-started-btn-n4v2');
+    if (getStartedBtn) getStartedBtn.addEventListener('click', () => navigateTo('marketplace'));
+
+    document.querySelectorAll('.browse-products-link').forEach(btn => {
+      btn.addEventListener('click', () => navigateTo('marketplace'));
+    });
+
+    const ctaCreateAccount = document.getElementById('cta-create-account-b1c2');
+    if (ctaCreateAccount) ctaCreateAccount.addEventListener('click', () => navigateTo('contact'));
+
+    const sellCtaBtn = document.getElementById('sell-cta-btn-q8r9');
+    if (sellCtaBtn) sellCtaBtn.addEventListener('click', () => navigateTo('sell'));
+
+    // ===== MOBILE MENU =====
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn-y7j5');
+    const mobileMenu = document.getElementById('mobile-menu-z8r4');
+    const mobileMenuClose = document.getElementById('mobile-menu-close-a3b1');
+
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.remove('hidden'));
+    }
+    if (mobileMenuClose && mobileMenu) {
+      mobileMenuClose.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    }
+
+    // ===== TESTIMONIAL CAROUSEL =====
+    const testimonials = [
+      { text: '"GameGrid helped me find a one-handed controller that actually works with my setup. I hadn\'t been able to game for 3 years before this."', author: '— Marcus T., Toronto' },
+      { text: '"As a seller of adaptive tech, GameGrid gave me an audience that actually needed my products. Sales tripled in 90 days."', author: '— Priya S., Vancouver' },
+      { text: '"The accessibility taxonomy is unlike anything else out there. I could filter by my exact visual impairment. Game-changing."', author: '— Jordan K., Montreal' }
+    ];
+    let currentTestimonial = 0;
+    let carouselInterval;
+
+    function showTestimonial(index) {
+      currentTestimonial = index;
+      const textEl = document.getElementById('testimonial-text-q2r5');
+      const authorEl = document.getElementById('testimonial-author-s3t6');
+      if (textEl && authorEl) {
+        textEl.style.opacity = '0';
+        authorEl.style.opacity = '0';
+        setTimeout(() => {
+          textEl.textContent = testimonials[index].text;
+          authorEl.textContent = testimonials[index].author;
+          textEl.style.opacity = '1';
+          authorEl.style.opacity = '1';
+        }, 250);
+      }
+      document.querySelectorAll('.dot-btn').forEach((d, i) => {
+        d.classList.toggle('bg-accent-purple', i === index);
+        d.classList.toggle('bg-txt-dim/30', i !== index);
+      });
+    }
+
+    document.querySelectorAll('.dot-btn').forEach(dot => {
+      dot.addEventListener('click', function() {
+        showTestimonial(parseInt(this.dataset.index));
+        clearInterval(carouselInterval);
+        startCarousel();
+      });
+    });
+
+    function startCarousel() {
+      carouselInterval = setInterval(() => {
+        showTestimonial((currentTestimonial + 1) % testimonials.length);
+      }, 4000);
+    }
+    startCarousel();
+
+    // ===== CATEGORY CARDS =====
+    document.querySelectorAll('.category-card').forEach(card => {
+      card.addEventListener('click', function() {
+        document.querySelectorAll('.category-card').forEach(c => {
+          c.classList.remove('selected');
+          c.setAttribute('aria-pressed', 'false');
+        });
+        this.classList.add('selected');
+        this.setAttribute('aria-pressed', 'true');
+      });
+      card.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.click();
+        }
+      });
+    });
+
+    // ===== ACCESSIBILITY HUB TABS =====
+    const chipDescriptions = {
+      'low-vision': { title: 'Low Vision / Partial Sight', desc: 'Products and tools designed for gamers with reduced visual acuity, including magnification software, large-format displays, and high-contrast gaming modes.', count: 68 },
+      'cvd': { title: 'Colour Vision Deficiency', desc: 'Filters and overlays for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia. Includes game-specific colour correction and UI overlay tools.', count: 42 },
+      'blind': { title: 'Blind / No Light Perception', desc: 'Audio-based gaming interfaces, screen readers optimized for games, and haptic/tactile controllers for gamers with no light perception.', count: 28 },
+      'photosens': { title: 'Photosensitivity / Photophobia', desc: 'Blue light filters, flash reduction tools, and monitor settings that minimize photosensitive triggers during gameplay.', count: 19 },
+      'vis-proc': { title: 'Visual Processing Disorders', desc: 'Simplified UI overlays, reduced visual clutter modes, and custom display configurations for visual processing challenges.', count: 15 },
+      'screen-mag': { title: 'Screen Magnification', desc: 'Hardware and software magnification tools optimized for gaming, supporting high refresh rates and low latency.', count: 31 },
+      'high-contrast': { title: 'High-Contrast Modes', desc: 'Monitor presets, software overlays, and game mods that increase contrast for improved visibility.', count: 24 },
+      'audio-desc': { title: 'Audio Descriptions', desc: 'Audio description services and tools for game cutscenes, menus, and in-game events.', count: 12 },
+      'tactile-fb': { title: 'Tactile Feedback Tools', desc: 'Haptic devices and tactile interfaces that convey visual information through touch sensations.', count: 22 },
+      'upper-limb': { title: 'Upper Limb Differences', desc: 'Adaptive controllers and mounting solutions for gamers with amputations, limb differences, or upper-body paralysis.', count: 92 },
+      'fine-motor': { title: 'Fine Motor Challenges', desc: 'Controllers with large buttons, adjustable sensitivity, and tremor-dampening features for gamers with fine motor difficulties.', count: 67 },
+      'one-hand-m': { title: 'One-Handed Gaming', desc: 'Controllers, key mappers, and setups designed for single-hand operation across all major platforms.', count: 54 },
+      'switch-access': { title: 'Switch Access / Single-Switch', desc: 'Single-switch scanning interfaces that enable gaming with minimal physical input.', count: 38 },
+      'eye-gaze': { title: 'Eye Gaze Control', desc: 'Eye-tracking hardware and software for hands-free game control and navigation.', count: 21 },
+      'breath-mouth': { title: 'Breath / Mouth Control', desc: 'Sip-and-puff controllers, mouth-operated joysticks, and breath-activated switches for gaming.', count: 16 },
+      'wheelchair': { title: 'Wheelchair-Accessible Setups', desc: 'Mounting systems, desk modifications, and complete gaming station setups designed for wheelchair users.', count: 29 },
+      'fatigue': { title: 'Fatigue Management', desc: 'Lightweight controllers, rest timers, and ergonomic accessories for gamers managing fatigue conditions.', count: 33 },
+      'adhd': { title: 'ADHD / Attention Differences', desc: 'Focus-assisting tools, distraction blockers, and task management overlays for gaming sessions.', count: 34 },
+      'autism': { title: 'Autism Spectrum / Sensory Processing', desc: 'Sensory regulation tools, customizable audio/visual settings, and predictable UI modifications.', count: 28 },
+      'dyslexia': { title: 'Dyslexia / Reading Differences', desc: 'Font replacement tools, text-to-speech for in-game text, and UI readability enhancements.', count: 19 },
+      'memory': { title: 'Memory Support', desc: 'In-game note-taking, objective reminders, and context restoration tools for gamers with memory challenges.', count: 14 },
+      'exec-func': { title: 'Executive Function Aids', desc: 'Session planning tools, simplified menus, and step-by-step guides for complex game mechanics.', count: 11 },
+      'epilepsy': { title: 'Epilepsy / Seizure Safety', desc: 'Flash detection and suppression tools, photosensitivity warnings, and safe display modes.', count: 17 },
+      'brain-injury': { title: 'Brain Injury / Acquired Cognitive Impairment', desc: 'Simplified control schemes, cognitive load management, and progressive difficulty tools.', count: 9 },
+      'learning-dis': { title: 'Learning Disabilities', desc: 'Tutorial enhancement tools, visual guides, and adaptive difficulty systems.', count: 13 },
+      'deaf-hoh': { title: 'Deaf / Hard of Hearing', desc: 'Visual sound indicators, haptic feedback controllers, captioned audio, and vibration-based alert systems.', count: 48 },
+      'aud-proc': { title: 'Auditory Processing Disorder', desc: 'Audio clarity enhancers, sound separation tools, and visual audio indicators for complex soundscapes.', count: 22 },
+      'vis-alerts': { title: 'Visual Alerts & Subtitles', desc: 'Customizable subtitle systems, visual sound cues, and screen-flash notifications for in-game audio events.', count: 35 },
+      'tactile-aud': { title: 'Tactile Audio (Haptic)', desc: 'Vests, controllers, and accessories that convert game audio into tactile vibration patterns.', count: 18 },
+      'aac': { title: 'AAC Devices', desc: 'Augmentative and Alternative Communication devices adapted for in-game voice chat and team coordination.', count: 12 },
+      'vis-game-aud': { title: 'Visual Game Audio Tools', desc: 'Software that visualizes directional audio, music, and sound effects as on-screen graphics.', count: 15 }
+    };
+
+    document.querySelectorAll('.a11y-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.a11y-tab').forEach(t => {
+          t.classList.remove('bg-accent-purple', 'text-white');
+          t.classList.add('bg-bg-elevated', 'text-txt-muted', 'border', 'border-border');
+          t.setAttribute('aria-selected', 'false');
+        });
+        this.classList.add('bg-accent-purple', 'text-white');
+        this.classList.remove('bg-bg-elevated', 'text-txt-muted', 'border', 'border-border');
+        this.setAttribute('aria-selected', 'true');
+
+        document.querySelectorAll('.a11y-panel').forEach(p => p.classList.add('hidden'));
+        const panel = document.getElementById('tab-panel-' + this.dataset.tab);
+        if (panel) {
+          panel.classList.remove('hidden');
+          const firstChip = panel.querySelector('.pill-chip');
+          if (firstChip) {
+            panel.querySelectorAll('.pill-chip').forEach(c => c.classList.remove('active'));
+            firstChip.classList.add('active');
+            updateChipDesc(panel, firstChip.dataset.chip);
+          }
+        }
+      });
+    });
+
+    function updateChipDesc(panel, chipKey) {
+      const data = chipDescriptions[chipKey];
+      if (!data) return;
+      const descCard = panel.querySelector('[id^="chip-desc-"]');
+      if (descCard) {
+        descCard.innerHTML = `
+          <h4 class="font-syne font-semibold text-base mb-2 text-accent-cyan">${data.title}</h4>
+          <p class="text-txt-muted text-sm leading-relaxed mb-3">${data.desc}</p>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-txt-dim">${data.count} recommended products</span>
+            <button class="text-sm text-accent-purple hover:text-accent-purpleLight font-medium transition-colors browse-products-link" aria-label="Browse ${data.title} products">Browse Products →</button>
+          </div>
+        `;
+        const browseLink = descCard.querySelector('.browse-products-link');
+        if (browseLink) browseLink.addEventListener('click', () => navigateTo('marketplace'));
+      }
+    }
+
+    document.querySelectorAll('.pill-chip').forEach(chip => {
+      chip.addEventListener('click', function() {
+        const panel = this.closest('.a11y-panel');
+        if (panel) {
+          panel.querySelectorAll('.pill-chip').forEach(c => c.classList.remove('active'));
+          this.classList.add('active');
+          updateChipDesc(panel, this.dataset.chip);
+        }
+      });
+    });
+
+    // ===== FORMS =====
+    const contactForm = document.getElementById('contact-form-y7z8');
+    const contactSuccess = document.getElementById('contact-success-a1b2');
+    if (contactForm) {
+      contactForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        contactForm.classList.add('hidden');
+        if (contactSuccess) contactSuccess.classList.remove('hidden');
+      });
+    }
+
+    const investForm = document.getElementById('invest-form-u3v4');
+    const investSuccess = document.getElementById('invest-success-w5x6');
+    if (investForm) {
+      investForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        investForm.classList.add('hidden');
+        if (investSuccess) investSuccess.classList.remove('hidden');
+      });
+    }
+
+    // ===== SCROLL TO TOP =====
+    const scrollTopBtn = document.getElementById('scroll-top-btn-c3d4');
+    window.addEventListener('scroll', function() {
+      if (scrollTopBtn) {
+        if (window.scrollY > 300) {
+          scrollTopBtn.style.opacity = '1';
+          scrollTopBtn.style.pointerEvents = 'auto';
+        } else {
+          scrollTopBtn.style.opacity = '0';
+          scrollTopBtn.style.pointerEvents = 'none';
+        }
+      }
+    });
+    if (scrollTopBtn) {
+      scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    // ===== SCROLL REVEAL =====
+    function initScrollReveal() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+      document.querySelectorAll('.scroll-reveal').forEach(el => {
+        if (!el.classList.contains('visible')) observer.observe(el);
+      });
+    }
+    initScrollReveal();
+
+    // ===== STAT COUNT-UP =====
+    function initStatCountUp() {
+      const statObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !entry.target.dataset.animated) {
+            entry.target.dataset.animated = 'true';
+            const target = parseFloat(entry.target.dataset.target);
+            const suffix = entry.target.dataset.suffix || '';
+            const prefix = entry.target.dataset.prefix || '';
+            const decimal = parseInt(entry.target.dataset.decimal) || 0;
+            const duration = 2000;
+            const startTime = performance.now();
+
+            function update(now) {
+              const elapsed = now - startTime;
+              const progress = Math.min(elapsed / duration, 1);
+              const eased = 1 - Math.pow(1 - progress, 3);
+              const current = eased * target;
+              if (decimal > 0) {
+                entry.target.textContent = prefix + current.toFixed(decimal) + suffix;
+              } else {
+                entry.target.textContent = prefix + Math.floor(current).toLocaleString() + suffix;
+              }
+              if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+            statObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.3 });
+
+      document.querySelectorAll('.stat-number[data-target]').forEach(el => {
+        if (!el.dataset.animated) statObserver.observe(el);
+      });
+    }
+    initStatCountUp();
+
+    // ===== NAVBAR SCROLL EFFECT =====
+    const navbar = document.getElementById('navbar-f8k2');
+    window.addEventListener('scroll', function() {
+      if (navbar) {
+        if (window.scrollY > 20) {
+          navbar.style.background = 'rgba(10,14,26,0.95)';
+          navbar.style.boxShadow = '0 4px 30px rgba(0,0,0,0.3)';
+        } else {
+          navbar.style.background = 'rgba(10,14,26,0.85)';
+          navbar.style.boxShadow = 'none';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
